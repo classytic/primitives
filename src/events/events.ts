@@ -1,17 +1,12 @@
 /**
- * Domain event transport primitives.
+ * Domain event contract: the envelope (`DomainEvent`, `EventMeta`) and the
+ * transport port (`EventTransport`).
  *
- * These shapes MIRROR `@classytic/arc`'s event types verbatim. Arc owns the
- * contract — primitives tracks. Keep this file bit-identical to
- * `packages/reference-only/arc/src/events/EventTransport.ts` for `EventMeta`,
- * `DomainEvent`, `EventTransport`, `DeadLetteredEvent`, and
- * `PublishManyResult`. Helpers (`createEvent`, `createChildEvent`) are
- * allowed to be more defensive (e.g. fall back when `crypto.randomUUID` is
- * unavailable) but their signatures must match arc.
- *
- * Packages declare these from primitives (instead of importing arc) so they
- * remain runtime-independent of arc while still plugging into any arc
- * `EventTransport` without adapters. See PACKAGE_RULES.md §11.
+ * Primitives OWNS this contract. `@classytic/arc`, every kernel and every
+ * transport import it from here, so any package plugs into any transport
+ * (in-process, Redis, Kafka, NATS, SQS) without adapters. How an event
+ * crosses a process boundary — JSON or CloudEvents — is `./event-wire`.
+ * See PACKAGE_RULES.md §11.
  */
 
 /**
@@ -180,6 +175,24 @@ export type PublishManyResult = ReadonlyMap<string, Error | null>;
  * `MemoryEventTransport`, a Redis-backed transport, a Kafka publisher, or an
  * in-process bus — can be passed into a Classytic package as
  * `config.eventTransport`.
+ *
+ * Delivery guarantees every transport keeps, so a handler is written once:
+ * - **At least once.** A handler may see an event twice (a redelivery, a
+ *   relay retry). Make it idempotent: dedupe by `meta.idempotencyKey`, else
+ *   `meta.id`.
+ * - **A throw is not consumed.** A handler that throws or rejects leaves the
+ *   event unprocessed: a durable transport redelivers it under its retry
+ *   policy, then routes it to `deadLetter`. Only a handler that resolves has
+ *   consumed it.
+ * - **Ordered per key only.** Events with the same `partitionKeyOf(event)`
+ *   (`./event-wire`) arrive in publish order on transports that order; there
+ *   is no order across keys.
+ * - **JSON across processes.** Off-process, an event travels as
+ *   `encodeEvent` / `toCloudEvent` (`./event-wire`); only `meta.timestamp` is
+ *   revived to a `Date`, so payloads hold JSON values (ISO strings, not Dates).
+ * - **One delivery per consumer group.** On a shared broker each named group
+ *   (the transport's own config) gets every event once; instances of one
+ *   group share the work.
  */
 export interface EventTransport {
   readonly name: string;

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { classifyEnv, isProductionEnv } from '../../src/composition/environment.js';
+import {
+  classifyEnv,
+  InvalidEnvError,
+  isDevelopmentOrTestEnv,
+  isProductionEnv,
+  recognizeEnv,
+  requireKnownEnv,
+} from '../../src/composition/environment.js';
 
 /**
  * The invariants that matter are NOT "classifyEnv('production') === 'production'".
@@ -98,5 +105,50 @@ describe('isProductionEnv', () => {
     expect(isProductionEnv('qa')).toBe(false);
     expect(isProductionEnv('staging')).toBe(false);
     expect(isProductionEnv(undefined)).toBe(false);
+  });
+});
+
+describe('recognizeEnv — the closed set', () => {
+  const KNOWN: ReadonlyArray<readonly [string, string]> = [
+    ['dev', 'development'],
+    ['development', 'development'],
+    ['test', 'test'],
+    ['qa', 'test'],
+    ['prod', 'production'],
+    ['production', 'production'],
+    [' PROD ', 'production'],
+    ['Development\n', 'development'],
+  ];
+  for (const [input, expected] of KNOWN) {
+    it(`${JSON.stringify(input)} → ${expected}`, () => {
+      expect(recognizeEnv(input)).toBe(expected);
+    });
+  }
+  for (const input of [
+    undefined,
+    null,
+    '',
+    '  ',
+    'staging',
+    'prd',
+    'live',
+    'production-eu',
+    'prodction',
+  ]) {
+    it(`${JSON.stringify(input)} → unknown, and discloses nothing`, () => {
+      expect(recognizeEnv(input)).toBe('unknown');
+      expect(isDevelopmentOrTestEnv(input)).toBe(false);
+    });
+  }
+  it('discloses only when explicitly development or test', () => {
+    expect(['dev', 'development', 'test', 'qa'].every(isDevelopmentOrTestEnv)).toBe(true);
+    expect(['prod', 'production'].some(isDevelopmentOrTestEnv)).toBe(false);
+  });
+  it('requireKnownEnv names the variable and the closed set', () => {
+    expect(requireKnownEnv('NODE_ENV', ' prod ')).toBe('production');
+    expect(() => requireKnownEnv('NODE_ENV', 'staging')).toThrow(
+      'NODE_ENV="staging" is not valid — expected dev | development | test | qa | prod | production.',
+    );
+    expect(() => requireKnownEnv('NODE_ENV', undefined)).toThrow(InvalidEnvError);
   });
 });

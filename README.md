@@ -69,8 +69,9 @@ subpath imports only.
 | `/address` | `Address`, `ContactAddress`, `GeoPoint`, `GeoJsonPoint`, `toGeoJsonPoint`, `fromGeoJsonPoint` |
 | `/period` | `DateRange`, `Period`, `isDateRange`, `isWithin`, `rangeDurationMs`, `rangesOverlap`, `DateRangeError` — **plus timezone-aware resolution**: `resolvePeriod`, `resolveDay`, `resolveMonth`, `resolveQuarter`, `resolveYear`, `resolveDateSpan`, `dayStart`, `periodOf`, `parsePeriod`, `formatPeriod`, `granularityOf`, `periodTimeZone`, `inclusiveEnd`, `PeriodError` |
 | `/reference` | `ExternalRef`, `ObjectIdLike`, `IdLike`, `DocumentRef`, `idToString`, `isExternalRef` |
-| `/context` | `OperationContext`, `ActorRef` |
+| `/context` | `OperationContext`, `OperationIdentity` + `operationIdentity`, `ActorRef` |
 | `/events` | `DomainEvent`, `EventMeta`, `EventHandler`, `EventLogger`, `EventTransport`, `DeadLetteredEvent`, `PublishManyResult`, `createEvent`, `createChildEvent`, `matchEventPattern` |
+| `/event-wire` | `encodeEvent`, `decodeEvent`, `toCloudEvent`, `fromCloudEvent`, `partitionKeyOf`, `CLOUDEVENTS_JSON`, `EventDecodeError`, `CloudEvent` |
 | `/result` | `Result<T, E>`, `ok`, `err`, `isOk`, `isErr`, `mapResult`, `mapError`, `unwrap` |
 | `/brand` | `Brand<T, B>`, `Prettify`, `DeepPartial`, `DeepReadonly`, `RequireKeys`, `OptionalKeys`, `Nullable`, `KeysMatching`, `NonEmptyArray` |
 | `/split-allocation` | `allocate`, `isBalanced`, `SplitAllocationError`, `SplitMethod`, `SplitSubject`, `SplitPart`, `SplitResult` |
@@ -82,6 +83,7 @@ subpath imports only.
 | `/timezone` | civil dates and zones (`civilDateOf`, `civilDateToInstant`, `addCivilDays`, `addCivilMonths`, ...) plus daily wall-clock windows: `WallTime`, `WallWindow`, `parseWallTime`, `wallTimeOf`, `wallInstant`, `resolveWallWindow`, `wallWindowAt`, `wallWindowStartsBetween` (overnight, DST-exact, half-open) |
 | `/identifier` | `cleanIdentifier` (invisible marks removed, NFKC, digits to ASCII, trimmed), `asciiDigits` (every Unicode decimal digit), `stripInvisible` (`\p{Cf}`) for pasted staff numbers, national IDs, e-mail |
 | `/concurrency` | `mapBounded(items, concurrency, fn)` (worker pool, ordered results, fail-fast after in-flight settle; `NaN` concurrency throws), `chunked(items, size)` |
+| `/mac-token` | `createSealedToken` (claims in the token), `createProofToken` (a MAC over facts the server recomputes): HMAC-SHA256 (`node:crypto`), required `purpose`, keyring rotation, injected clock, explicit expiry or `'never'`; `MacKeyring`, `MacExpiry`, `OpenedToken`, `CheckedProof`, `MacTokenRefusal`, `MacTokenError`, `MAC_TOKEN_SINGLE_KID` |
 | `/hash-chain` | `hashLink`, `appendLink`, `verifyChain` (Web Crypto, any runtime) and their `*Sync` twins (`node:crypto`), `genesisHash`, `chainHead`, `canonicalPayload`, `parseLinkHash`, `isHashAlgorithm`, `HASH_ALGORITHMS`, `HashChainError`, `ChainLink`, `ChainVerification`, `ChainBreakReason` |
 
 ## Design
@@ -185,3 +187,7 @@ Tamper-evident, not tamper-proof: whoever can write the store can rebuild the wh
 ## License
 
 MIT © Classytic
+
+## Package boundaries
+
+Import shared contracts from their exported subpaths. Use `satisfies` for a domain subset, and compose a generic contract with domain-owned fields instead of redeclaring it. Keep repository query and update shapes in repo-core. The event owner declares the schema and stable identity. Durable mutations stage the fact in the same unit of work through the delivery seam configured by the host.

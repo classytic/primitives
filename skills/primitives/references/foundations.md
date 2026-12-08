@@ -19,7 +19,7 @@ Type-only helpers: `Brand<T, 'Name'>` (nominal type), `Prettify`, `DeepPartial`,
 `IdLike` (a string or any object with `toString`, so ObjectId fits without a database import), `idToString(id)`, `ExternalRef` (`{ sourceId, sourceModel }` for ids from another package or service), `isExternalRef(v)`, `DocumentRef` (`{ collection, id }`).
 
 ## /context
-Types only. `OperationContext`: `actorId`, `organizationId`, `traceId`, `correlationId`, `requestId`, `idempotencyKey`, `session`, `mode` (`soft` or `hard`), `metadata`. Also `ActorRef` (`id`, `type`, `name`) and `StructuredLogger`. Pass one context object through service calls instead of loose arguments.
+`OperationContext`: `actorId`, `organizationId`, `traceId`, `correlationId`, `requestId`, `idempotencyKey`, `session`, `mode` (`soft` or `hard`), `metadata`. `operationIdentity(ctx)` gives its `OperationIdentity` (`actorId`, `organizationId` as strings), the key for ownership, idempotency and audit. The acting identity is always `actorId`, never `principal` or `senderId`. Also `ActorRef` (`id`, `type`, `name`) and `StructuredLogger`. Pass one context object through service calls instead of loose arguments.
 
 ## /mixin
 Attach typed extension data to an entity under `mixins.<key>`. `withMixin(base, key, data)`, `getMixin(entity, key)` (null when absent), `hasMixin`, `withoutMixin`. All return new objects.

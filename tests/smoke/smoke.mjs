@@ -29,9 +29,13 @@ const checks = [
   ['./address', 'toGeoJsonPoint'],
   ['./period', 'isWithin'],
   ['./reference', 'idToString'],
-  ['./context', null],
+  ['./context', 'operationIdentity'],
   ['./events', 'createEvent'],
   ['./events', 'matchEventPattern'],
+  ['./event-wire', 'encodeEvent'],
+  ['./event-wire', 'decodeEvent'],
+  ['./event-wire', 'toCloudEvent'],
+  ['./event-wire', 'fromCloudEvent'],
   ['./result', 'ok'],
   ['./result', 'err'],
   ['./brand', null],
@@ -132,6 +136,9 @@ const checks = [
   ['./hash-chain', 'verifyChainSync'],
   ['./hash-chain', 'genesisHash'],
   ['./hash-chain', 'canonicalPayload'],
+  // ─── 0.40.0 additions ────────────────────────────────────────────────
+  ['./mac-token', 'createSealedToken'],
+  ['./mac-token', 'createProofToken'],
 ];
 
 // ./hash-chain from the BUILT file: pinned vector, sync === async, no static

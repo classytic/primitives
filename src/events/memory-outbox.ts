@@ -14,6 +14,7 @@ import {
   type OutboxClaimedEvent,
   type OutboxClaimOptions,
   OutboxConflictError,
+  type OutboxDiscardDecision,
   type OutboxErrorInfo,
   type OutboxFailOptions,
   OutboxOwnershipError,
@@ -38,6 +39,8 @@ interface MemoryEntry {
   firstFailedAt: number | null;
   lastFailedAt: number | null;
   lastError: OutboxErrorInfo | null;
+  /** Set when an operator discarded the dead letter instead of delivering it. */
+  discarded?: { reason: string; actorId?: string; at: number };
   dedupeKey?: string;
   /**
    * When the row was written. Distinct from `visibleAt`, which retries push forward —
@@ -261,6 +264,23 @@ export class MemoryOutboxStore implements OutboxStore {
     entry.visibleAt = 0;
     entry.lastError = null;
     return true;
+  }
+
+  async discard(eventId: string, decision: OutboxDiscardDecision): Promise<DomainEvent | null> {
+    if (!decision.reason?.trim()) throw new Error('A discard needs a reason.');
+    const entry = this.entries.find(
+      (e) => e.event.meta.id === eventId && e.status === 'dead_letter',
+    );
+    if (!entry) return null;
+    entry.status = 'delivered';
+    entry.deliveredAt = Date.now();
+    entry.leaseOwner = null;
+    entry.discarded = {
+      reason: decision.reason,
+      ...(decision.actorId !== undefined ? { actorId: decision.actorId } : {}),
+      at: Date.now(),
+    };
+    return entry.event;
   }
 
   async countByStatus(status: OutboxStatus): Promise<number> {

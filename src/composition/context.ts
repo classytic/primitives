@@ -1,4 +1,4 @@
-import type { IdLike } from './reference.js';
+import { type IdLike, idToString } from './reference.js';
 
 /**
  * Operation context threaded through package APIs.
@@ -8,27 +8,28 @@ import type { IdLike } from './reference.js';
  * request context (Arc, Express, tRPC, worker job) to this shape when calling
  * into a package.
  *
- * All fields are optional so packages can run unauthenticated (e.g. in tests,
+ * All fields are optional, and take an explicit `undefined` (a context built from
+ * optional values), so packages can run unauthenticated (e.g. in tests,
  * workers, migration scripts) without a ceremonial context object.
  */
 export interface OperationContext {
-  /** Authenticated principal (user, service account, API key id). */
-  actorId?: IdLike;
+  /** Who acts: a user, service account or API key id. */
+  actorId?: IdLike | undefined;
 
   /** Tenant / organization / branch scope. Interpretation is host-defined. */
-  organizationId?: IdLike;
+  organizationId?: IdLike | undefined;
 
   /** Distributed trace identifier (e.g. OpenTelemetry trace-id). */
-  traceId?: string;
+  traceId?: string | undefined;
 
   /** Correlation identifier, typically per logical operation. */
-  correlationId?: string;
+  correlationId?: string | undefined;
 
   /** Request identifier (e.g. Fastify `req.id`). */
-  requestId?: string;
+  requestId?: string | undefined;
 
   /** Idempotency key supplied by the caller. */
-  idempotencyKey?: string;
+  idempotencyKey?: string | undefined;
 
   /**
    * Storage-layer session/transaction handle. Opaque here — the consuming
@@ -40,10 +41,37 @@ export interface OperationContext {
    * Soft-delete behaviour toggle — packages that expose delete primitives may
    * respect this. See PACKAGE_RULES.md §10.
    */
-  mode?: 'soft' | 'hard';
+  mode?: 'soft' | 'hard' | undefined;
 
   /** Free-form metadata the host may attach (locale, timezone, user-agent…). */
-  metadata?: Readonly<Record<string, unknown>>;
+  metadata?: Readonly<Record<string, unknown>> | undefined;
+}
+
+/**
+ * Who acts, in which tenant — an operation's identity as plain strings, the
+ * form a package keys ownership, idempotency and audit by. One name for the
+ * acting identity everywhere (`actorId`, never `principal` / `senderId` /
+ * `callerId`); a record's OWNER is a different field (`userId`, `ownerId`).
+ */
+export interface OperationIdentity {
+  readonly actorId?: string;
+  readonly organizationId?: string;
+}
+
+/**
+ * The {@link OperationIdentity} of a context: `IdLike` ids become strings,
+ * absent, `undefined` or empty ones are left out. Takes any context slice,
+ * including `{ actorId: maybeId }` built from optional values.
+ */
+export function operationIdentity(
+  ctx: Pick<OperationContext, 'actorId' | 'organizationId'> | undefined,
+): OperationIdentity {
+  const actorId = ctx?.actorId === undefined ? '' : idToString(ctx.actorId);
+  const organizationId = ctx?.organizationId === undefined ? '' : idToString(ctx.organizationId);
+  return {
+    ...(actorId ? { actorId } : {}),
+    ...(organizationId ? { organizationId } : {}),
+  };
 }
 
 /**

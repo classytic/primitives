@@ -46,6 +46,7 @@ export default defineConfig({
     'item-stock': 'src/inventory/item-stock.ts',
     quantity: 'src/inventory/quantity.ts',
     'signed-token': 'src/security/signed-token.ts',
+    'mac-token': 'src/security/mac-token.ts',
     'hash-chain': 'src/security/hash-chain.ts',
     'item-facts': 'src/inventory/item-facts.ts',
     'line-settlement': 'src/inventory/line-settlement.ts',
@@ -69,6 +70,11 @@ export default defineConfig({
     'shelf-life': 'src/scheduling/shelf-life.ts',
     'period-snapshot': 'src/scheduling/period-snapshot.ts',
 
+    // ─── food ───────────────────────────────────────────────────────────
+    allergens: 'src/food/allergens.ts',
+    nutrition: 'src/food/nutrition.ts',
+    'menu-food': 'src/food/menu-food.ts',
+
     // ─── workflow ───────────────────────────────────────────────────────
     'state-machine': 'src/workflow/state-machine.ts',
     'state-diagram': 'src/workflow/state-diagram.ts',
@@ -81,6 +87,7 @@ export default defineConfig({
 
     // ─── events ─────────────────────────────────────────────────────────
     events: 'src/events/events.ts',
+    'event-wire': 'src/events/wire.ts',
     'event-infra': 'src/events/event-infra.ts',
     'durable-events': 'src/events/durable.ts',
     'memory-outbox': 'src/events/memory-outbox.ts',
@@ -99,6 +106,7 @@ export default defineConfig({
     context: 'src/composition/context.ts',
     brand: 'src/composition/brand.ts',
     result: 'src/composition/result.ts',
+    registry: 'src/composition/registry.ts',
     environment: 'src/composition/environment.ts',
   },
   format: ['esm'],

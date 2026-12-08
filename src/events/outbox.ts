@@ -107,6 +107,14 @@ export interface OutboxAcknowledgeOptions {
 }
 
 /** Options for {@link OutboxStore.fail}. */
+/** An operator's decision not to deliver a dead-lettered event. */
+export interface OutboxDiscardDecision {
+  /** Why it will not be delivered (e.g. "posted by hand as JE-104"). Required, non-empty. */
+  readonly reason: string;
+  /** Who decided. */
+  readonly actorId?: string;
+}
+
 export interface OutboxFailOptions {
   /** Worker identifier — stores may enforce "only owner can fail". */
   readonly consumerId?: string;
@@ -436,6 +444,18 @@ export interface OutboxStore {
    *   id that has already been dealt with is an ordinary outcome.
    */
   requeue?(eventId: string): Promise<boolean>;
+
+  /**
+   * Close ONE dead-lettered event by an operator's decision not to deliver it: it leaves the
+   * dead-letter worklist and is never published. The row keeps `discarded` (the reason, who,
+   * when) until retention removes it like a delivered row.
+   *
+   * MUST be scoped to `dead_letter`, as `requeue` is. `reason` is required: a discard is a
+   * decision someone must be able to read back.
+   *
+   * @returns the discarded event, or `null` when no dead-lettered event has that id.
+   */
+  discard?(eventId: string, decision: OutboxDiscardDecision): Promise<DomainEvent | null>;
 
   /**
    * How many events are in `status`. The health surface behind an operator dashboard or

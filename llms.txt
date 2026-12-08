@@ -5,29 +5,30 @@ Skill: skills/primitives/SKILL.md
 Money
 /money: add, sum, compare Money (addMoney, fromMajor, sumMoney)
 /currency: FX, codes (convertWithSnapshot, minorUnitFactor)
-/split-allocation: exact splits (allocate, allocateDiscount)
-/unit-cost-rate: fractional cost (unitCostRateFromTotal, extendedAmount)
+/split-allocation: splits (allocate, allocateDiscount)
+/unit-cost-rate: unit cost (unitCostRateFromTotal, extendedAmount)
 /price-basis: price by weight or time (resolvePriceBasisTotal)
 /usage-pricing: rate cards (priceUsage)
 /monetization: sale kinds (unitPriceOf, monetizationKindOf)
 /proration: period shares (periodProgress, splitByPeriodFraction)
 /payment-gateway, /payment-method-kind, /payment-allocation-status, /bank-transaction: payment and bank shapes
-/payment-events: payment payloads (isPaymentEvent, isFundsReceived)
+/payment-events: payloads (isPaymentEvent, isFundsReceived)
 
 Time
-/timezone: day in a zone, shifts (civilDateOf, wallWindowAt)
-/period: month, quarter, fiscal ranges (resolveMonth, resolvePeriod)
-/calendar: fixed-offset day helpers (startOfDay, addMonths)
-/calendar-facts: holiday tables (defineDateEdition, lookupDateFact)
+/timezone: zoned days (civilDateOf, wallWindowAt)
+/period: fiscal periods (resolveMonth, resolvePeriod)
+/calendar: fixed-offset days (startOfDay, addMonths)
+/calendar-facts: holidays (defineDateEdition, lookupDateFact)
 /cadence: recurrence (nextOccurrence)
 /sla, /sla-policy: targets (breachedAt, evaluateSLAStatus)
 /deadline: promise timeout (withDeadline)
 /concurrency: batches (mapBounded)
-/shelf-life: expiry dates (deriveShelfLifeDates)
-/suspension: pause rules (evaluateSuspension)
+/shelf-life: expiry (deriveShelfLifeDates)
+/suspension: pauses (evaluateSuspension)
 
 Events
 /events: envelope (createEvent, createChildEvent)
+/event-wire: JSON, CloudEvents (encodeEvent, toCloudEvent)
 /event-infra: dev bus (createInProcessBus)
 /memory-outbox: test outbox (MemoryOutboxStore)
 /outbox: OutboxStore contract
@@ -65,14 +66,15 @@ Base
 /result: ok, err
 /brand: type helpers
 /reference: idToString, ExternalRef
-/context: OperationContext
+/context: OperationContext, operationIdentity
 /mixin: withMixin, getMixin
 /environment: readEnv, isProductionEnv
 /fault-attribution: attributeFault
 /signed-token: signToken, verifyToken
+/mac-token: createSealedToken, createProofToken
 /canonical: canonicalDigest
-/hash-chain: tamper-evident log (hashLink, verifyChain)
-/csv: escapeCsvCell, csvRecord, csvLines (lazy whole-table CSV)
+/hash-chain: hashLink, verifyChain
+/csv: escapeCsvCell, csvRecord, csvLines
 /retention: createPurgeEvidence
 
 Not here: pagination, tenant, errors (@classytic/repo-core).

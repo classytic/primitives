@@ -7,10 +7,10 @@
  * payloads via the standard `DomainEvent<T>` envelope and
  * `EventTransport` defined in `./events.ts`.
  *
- * **Wire contract only.** Pure TS payload types — no Zod, no class,
- * no runtime. Packages that need runtime validation (e.g. revenue's
- * event catalog) wrap these with their own validators. Type identity
- * across packages guarantees compile-time alignment regardless.
+ * **Wire contract only.** TS payload types — no Zod, no class; the only
+ * runtime narrows a payload and decodes a received one
+ * ({@link decodePaymentPayload}). Packages that need full runtime
+ * validation (revenue's event catalog) wrap these with their own validators.
  *
  * Causation + correlation live on `EventMeta` (the envelope), never on
  * the payload — populate via {@link createChildEvent}. Payloads carry
@@ -24,6 +24,7 @@
 import type { Money } from '../money/money.js';
 import type { ProviderUnknownCause } from '../money/payment-gateway.js';
 import type { PaymentMethodKind } from '../money/payment-method-kind.js';
+import { EventDecodeError } from './wire.js';
 
 /**
  * Canonical event-name constants. Packages SHOULD publish events
@@ -464,6 +465,88 @@ export type PaymentEventContractGuards = [
   _NoStrayMapKeys,
   _DiscriminantMatchesKey,
 ];
+
+/** The keys of `T` whose value is a `Date`. */
+type InstantKeys<T> = {
+  [K in keyof T]-?: NonNullable<T[K]> extends Date ? K : never;
+}[keyof T];
+
+/** Every `Date` field of a payload, marked `required` or `optional` as the payload declares it. */
+export type PaymentEventInstants<T> = {
+  readonly [F in InstantKeys<T>]-?: undefined extends T[F] ? 'optional' : 'required';
+};
+
+/**
+ * The `Date` fields each payment payload declares. The annotation is the drift guard: a `Date`
+ * field added to a payload without an entry here, or listed with the wrong presence, fails tsc.
+ */
+export const PAYMENT_EVENT_INSTANTS: {
+  readonly [K in PaymentEventType]: PaymentEventInstants<PaymentEventPayloadMap[K]>;
+} = {
+  'payment.initiated': { occurredAt: 'required' },
+  'payment.succeeded': { occurredAt: 'required' },
+  'payment.failed': { occurredAt: 'required' },
+  'payment.refunded': { occurredAt: 'required' },
+  'payment.reversed': { occurredAt: 'required' },
+  'payment.reconciled': { reconciledAt: 'required' },
+  'payment.authorized': { occurredAt: 'required', expiresAt: 'optional' },
+  'payment.captured': { occurredAt: 'required' },
+  'payment.auth_voided': { occurredAt: 'required' },
+  'payment.disputed': { occurredAt: 'required', evidenceDueBy: 'optional' },
+  'payment.dispute_won': { occurredAt: 'required' },
+  'payment.dispute_lost': { occurredAt: 'required' },
+  'payment.settled': { occurredAt: 'required', expectedArrivalAt: 'optional' },
+  'payment.unknown': { occurredAt: 'required' },
+};
+
+/**
+ * A received payment payload in its declared shape, whatever carried it: every `Date` field the
+ * contract declares ({@link PAYMENT_EVENT_INSTANTS}) is a `Date` again. A JSON transport (Redis,
+ * a broker, a webhook) delivers them as ISO strings; an in-process one delivers `Date`s; a
+ * consumer decodes on receipt and reads one shape. Throws {@link EventDecodeError} on a payload
+ * that is not an object, names another `eventType`, or carries a missing or invalid instant.
+ * Only the instants are decoded; validating the other fields is the publisher's schema's job.
+ */
+export function decodePaymentPayload<T extends PaymentEventType>(
+  type: T,
+  payload: unknown,
+): PaymentEventPayloadMap[T] {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    throw new EventDecodeError(`${type} payload must be an object`);
+  }
+  const decoded: Record<string, unknown> = { ...payload };
+  if (decoded.eventType !== type) {
+    throw new EventDecodeError(`${type} payload carries eventType ${String(decoded.eventType)}`);
+  }
+  const instants: Readonly<Record<string, 'required' | 'optional'>> = PAYMENT_EVENT_INSTANTS[type];
+  for (const [field, presence] of Object.entries(instants)) {
+    const value = decoded[field];
+    if (value === undefined && presence === 'optional') continue;
+    decoded[field] = instantOf(value, `${type}.${field}`);
+  }
+  if (!isPayloadOf(type, decoded)) throw new EventDecodeError(`${type} payload lost its eventType`);
+  return decoded;
+}
+
+function isPayloadOf<T extends PaymentEventType>(
+  type: T,
+  value: object,
+): value is PaymentEventPayloadMap[T] {
+  return 'eventType' in value && value.eventType === type;
+}
+
+function instantOf(value: unknown, label: string): Date {
+  const time =
+    value instanceof Date
+      ? value
+      : typeof value === 'string' && value !== ''
+        ? new Date(value)
+        : undefined;
+  if (!time || Number.isNaN(time.getTime())) {
+    throw new EventDecodeError(`${label} must be a Date or an ISO 8601 string`);
+  }
+  return time;
+}
 
 /**
  * Narrow a payload by event type at RUNTIME, with the compile-time narrowing

@@ -22,10 +22,10 @@ Zero-dependency, ESM, Node 22+. Pure functions over plain data; no root barrel, 
 | Month, quarter, fiscal ranges | `resolveMonth`, `resolvePeriod`, `fiscalYearOf` (`/period`) |
 | Holiday tables with coverage | `defineDateEdition`, `lookupDateFact` (`/calendar-facts`) |
 | Recurrence rules | `nextOccurrence` (`/cadence`) |
-| Response and breach targets | `breachedAt` (`/sla`), `evaluateSLAStatus` (`/sla-policy`) |
+| SLA targets | `breachedAt` (`/sla`), `evaluateSLAStatus` (`/sla-policy`) |
 | Promise timeout | `withDeadline` (`/deadline`) |
 | Batch pool | `mapBounded` (`/concurrency`) |
-| Event envelope | `createEvent`, `createChildEvent` (`/events`) |
+| Event envelope, wire | `createEvent` (`/events`), `encodeEvent`, `toCloudEvent` (`/event-wire`) |
 | Dev bus, test outbox | `createInProcessBus` (`/event-infra`), `MemoryOutboxStore` (`/memory-outbox`) |
 | Durable emit in a transaction | `durableEventMeta`, `dispatchDomainEvent` (`/durable-events`) |
 | Status lifecycle | `defineStateMachine`, `assertAndClaim` (`/state-machine`) |
@@ -35,8 +35,8 @@ Zero-dependency, ESM, Node 22+. Pure functions over plain data; no root barrel, 
 | Blocks on an entity | `addHold`, `isOnHold` (`/hold`) |
 | Pasted IDs | `cleanIdentifier` (`/identifier`) |
 | Phone, OTP, names | `parsePhone` (`/phone`), `createOtpChallenge` (`/otp`), `formatDisplayName` (`/person`) |
-| Decimal stock quantities and keys | `addQuantity` (`/quantity`), `stockKeyOf` (`/item-identity`), `sellable` (`/stock-level`) |
-| Partial receipt or fulfilment | `planSettlement` (`/line-settlement`) |
+| Stock quantities and keys | `addQuantity` (`/quantity`), `stockKeyOf` (`/item-identity`), `sellable` (`/stock-level`) |
+| Partial fulfilment | `planSettlement` (`/line-settlement`) |
 | Signed tokens, stable hashes | `signToken`, `verifyToken` (`/signed-token`), `canonicalDigest` (`/canonical`) |
 | CSV cells, env config | `escapeCsvCell` (`/csv`), `readEnv` (`/environment`) |
 

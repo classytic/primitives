@@ -1,6 +1,6 @@
 {
   "name": "@classytic/primitives",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "description": "Framework-agnostic TypeScript primitives shared across Classytic packages — Money, events, pagination, tenant config, and other building blocks.",
   "author": "Classytic",
   "license": "MIT",
@@ -91,6 +91,11 @@
       "types": "./dist/events.d.mts",
       "default": "./dist/events.mjs"
     },
+    "./event-wire": {
+      "@classytic/source": "./src/events/wire.ts",
+      "types": "./dist/event-wire.d.mts",
+      "default": "./dist/event-wire.mjs"
+    },
     "./memory-outbox": {
       "@classytic/source": "./src/events/memory-outbox.ts",
       "types": "./dist/memory-outbox.d.mts",
@@ -115,6 +120,11 @@
       "@classytic/source": "./src/composition/result.ts",
       "types": "./dist/result.d.mts",
       "default": "./dist/result.mjs"
+    },
+    "./registry": {
+      "@classytic/source": "./src/composition/registry.ts",
+      "types": "./dist/registry.d.mts",
+      "default": "./dist/registry.mjs"
     },
     "./brand": {
       "@classytic/source": "./src/composition/brand.ts",
@@ -155,6 +165,21 @@
       "@classytic/source": "./src/scheduling/shelf-life.ts",
       "types": "./dist/shelf-life.d.mts",
       "default": "./dist/shelf-life.mjs"
+    },
+    "./allergens": {
+      "@classytic/source": "./src/food/allergens.ts",
+      "types": "./dist/allergens.d.mts",
+      "default": "./dist/allergens.mjs"
+    },
+    "./nutrition": {
+      "@classytic/source": "./src/food/nutrition.ts",
+      "types": "./dist/nutrition.d.mts",
+      "default": "./dist/nutrition.mjs"
+    },
+    "./menu-food": {
+      "@classytic/source": "./src/food/menu-food.ts",
+      "types": "./dist/menu-food.d.mts",
+      "default": "./dist/menu-food.mjs"
     },
     "./period-snapshot": {
       "@classytic/source": "./src/scheduling/period-snapshot.ts",
@@ -312,6 +337,11 @@
       "types": "./dist/signed-token.d.mts",
       "default": "./dist/signed-token.mjs"
     },
+    "./mac-token": {
+      "@classytic/source": "./src/security/mac-token.ts",
+      "types": "./dist/mac-token.d.mts",
+      "default": "./dist/mac-token.mjs"
+    },
     "./hash-chain": {
       "@classytic/source": "./src/security/hash-chain.ts",
       "types": "./dist/hash-chain.d.mts",
@@ -375,7 +405,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.4",
-    "@classytic/dev-tools": "^0.2.1",
+    "@classytic/dev-tools": ">=0.2.1",
     "@types/node": "^26.6.6",
     "publint": "^0.3.25",
     "tsdown": "^0.23.4",

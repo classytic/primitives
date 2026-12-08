@@ -1,6 +1,8 @@
-# Events: envelope, bus, outbox, durable dispatch
+# Events: envelope, wire, bus, outbox, durable dispatch
 
-Subpaths: `/events`, `/event-infra`, `/memory-outbox`, `/outbox`, `/durable-events`. This package owns the contracts plus an in-process bus and a memory outbox for dev and tests. The durable store and relay come from arc or a database kit; implement `OutboxStore` only when writing a store.
+Subpaths: `/events`, `/event-wire`, `/event-infra`, `/memory-outbox`, `/outbox`, `/durable-events`. This package owns the contracts plus an in-process bus and a memory outbox for dev and tests. The durable store and relay come from arc or a database kit; implement `OutboxStore` only when writing a store.
+
+Every transport keeps the same delivery guarantees (on `EventTransport`): at least once, so handlers dedupe by `meta.idempotencyKey` (else `meta.id`); a handler that throws has not consumed the event, so it is redelivered and then dead-lettered; order holds only per `partitionKeyOf(event)`; off-process an event is JSON, so payloads hold ISO strings, not `Date`s; on a shared broker each consumer group gets every event once.
 
 ## /events
 - `createEvent(type, payload, meta?)` -> `{ type, payload, meta }`; `meta.id` and `meta.timestamp` are filled. Meta keys: `organizationId`, `userId`, `correlationId`, `causationId`, `idempotencyKey`, `source`, `resource`, `resourceId`, `aggregate`, `partitionKey`, `schemaVersion`.
@@ -16,6 +18,22 @@ import { createChildEvent, createEvent, matchEventPattern } from "@classytic/pri
 const placed = createEvent("order.placed", { orderId: "o1" }, { organizationId: "org1" });
 const issued = createChildEvent(placed, "invoice.issued", { orderId: "o1" });
 console.log(issued.meta.causationId === placed.meta.id, matchEventPattern("order.*", "order.placed"));
+```
+
+## /event-wire
+How an event crosses a process boundary. Transports use it, never their own JSON handling.
+- `encodeEvent(event)` -> JSON text, `meta.timestamp` as ISO 8601. `decodeEvent(raw)` takes text or UTF-8 bytes, revives only `meta.timestamp`, drops `__proto__` / `constructor.prototype` keys, and throws `EventDecodeError` (code `events.decode_failed`) on a malformed event.
+- `toCloudEvent(event, { source? })` -> CloudEvents 1.0 JSON (structured mode): `id`, `source` (`meta.source`, else the option, else it throws), `type`, `time`, `subject` (`resourceId`), `data`, and lowercase extensions (`correlationid`, `causationid`, `partitionkey`, `resource`, `userid`, `organizationid`, `idempotencykey`, `schemaversion`, `aggregatetype`, `aggregateid`). Send with content type `CLOUDEVENTS_JSON`.
+- `fromCloudEvent(input, { now? })` reads any producer's CloudEvent (object or JSON text): JSON data only (`data_base64` is refused), a missing `time` takes `now()`, unknown extensions are dropped.
+- `partitionKeyOf(event)`: `meta.partitionKey`, else `meta.resourceId`. Use it as the Kafka message key.
+
+```ts
+import { createEvent } from "@classytic/primitives/events";
+import { CLOUDEVENTS_JSON, decodeEvent, encodeEvent, partitionKeyOf, toCloudEvent } from "@classytic/primitives/event-wire";
+
+const event = createEvent("order.placed", { orderId: "o1" }, { source: "commerce", resourceId: "o1" });
+const message = { key: partitionKeyOf(event), value: JSON.stringify(toCloudEvent(event)), headers: { "content-type": CLOUDEVENTS_JSON } };
+console.log(decodeEvent(encodeEvent(event)).meta.timestamp instanceof Date, message.key);
 ```
 
 ## /event-infra

@@ -1,6 +1,6 @@
 # Security and data: signed tokens, canonical JSON, hash chains, CSV, purge evidence
 
-Subpaths: `/signed-token`, `/canonical`, `/hash-chain`, `/csv`, `/retention`. One-time codes are in `references/identity.md`.
+Subpaths: `/signed-token`, `/mac-token`, `/canonical`, `/hash-chain`, `/csv`, `/retention`. One-time codes are in `references/identity.md`.
 
 ## /signed-token
 Compact JWS tokens, ES256 over WebCrypto (server and offline devices share the code). `typ` is required on both sides so one token kind is never accepted as another; a token without `exp` is refused.
@@ -18,6 +18,20 @@ const token = await signToken({ sub: "u1", exp: Math.floor(Date.now() / 1000) + 
 const good = await verifyToken<{ sub: string }>(token, (kid) => (kid === "k1" ? publicKey : undefined), { typ: "check-in" });
 const wrong = await verifyToken(token, () => publicKey, { typ: "other" });
 console.log(good.ok && good.claims.sub, !wrong.ok && wrong.reason);
+```
+
+## /mac-token
+HMAC-SHA256 tokens one server issues and checks (Node). `purpose` is required and is in the MAC, so one kind never verifies as another under the same secret. `keys` is a secret (32 bytes minimum) or `{ current, keys: { kid: secret } }`; `now` returns epoch milliseconds; expiry is stated on every token (`number` or `'never'`).
+- `createSealedToken({ purpose, keys, now, parse, maxLength? })`: `seal(claims, expiresAt)`, `open(token, at?)` -> `{ ok: true, claims, kid, expiresAt? }` or `{ ok: false, reason }`. `parse(value)` returns the claims or `null`.
+- `createProofToken({ purpose, keys, now })`: `prove(facts, expiresAt)`, `check(token, facts, at?)`; the string facts are recomputed by the server, never carried.
+- Reasons: `malformed`, `too_long`, `unknown_key`, `bad_signature`, `expired`, `invalid_claims`. Invalid config or claims throw `MacTokenError`.
+
+```ts
+import { createProofToken } from "@classytic/primitives/mac-token";
+
+const quote = createProofToken({ purpose: "quote", keys: process.env.QUOTE_SECRET ?? "", now: Date.now });
+const token = quote.prove(["org-1", "cart-hash"], Date.now() + 600_000);
+console.log(quote.check(token, ["org-1", "cart-hash"]).ok);
 ```
 
 ## /canonical
