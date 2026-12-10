@@ -72,7 +72,9 @@ export default defineConfig({
 
     // ─── food ───────────────────────────────────────────────────────────
     allergens: 'src/food/allergens.ts',
+    'allergen-lists': 'src/food/allergen-lists.ts',
     nutrition: 'src/food/nutrition.ts',
+    'nutrient-codes': 'src/food/nutrient-codes.ts',
     'menu-food': 'src/food/menu-food.ts',
 
     // ─── workflow ───────────────────────────────────────────────────────

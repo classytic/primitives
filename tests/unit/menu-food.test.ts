@@ -3,10 +3,11 @@
  * and energy in whole kilocalories, approximate when derived; badges label allergens in the asked language.
  */
 import { describe, expect, it } from 'vitest';
+import type { AllergenList } from '../../src/food/allergens.js';
 import { menuBadges, menuFood } from '../../src/food/menu-food.js';
 
 const per100g = { energyKcal: 151.6, proteinG: 5, fatG: 6, carbohydrateG: 20 };
-const LIST = [
+const LIST: AllergenList = [
   { code: 'milk', labels: { en: 'Milk', bn: 'দুধ' } },
   { code: 'peanut', labels: { en: 'Peanut' } },
 ];
@@ -72,5 +73,49 @@ describe('menuBadges', () => {
       { kind: 'energy', kcal: 152, per: '100g', approximate: false },
     ]);
     expect(menuBadges(null, LIST, 'en')).toEqual([]);
+  });
+});
+
+describe('kilojoules on a menu', () => {
+  const derived = {
+    nutrition: {
+      per100g,
+      perServing: { ...per100g, energyKcal: 454.8 },
+      servingGrams: 300,
+      source: 'derived' as const,
+    },
+  };
+
+  it('converts the unrounded kilocalories to whole kilojoules when asked', () => {
+    expect(menuFood(derived, { allergensOn: false, kilojoules: true })).toEqual({
+      energy: {
+        kcalPer100g: 152,
+        kcalPerServing: 455,
+        kjPer100g: 634,
+        kjPerServing: 1903,
+        servingGrams: 300,
+        approximate: true,
+      },
+    });
+  });
+
+  it('adds nothing when not asked', () => {
+    expect(menuFood(derived, { allergensOn: false })?.energy).not.toHaveProperty('kjPer100g');
+  });
+
+  it('badges kilojoules on the same basis as kilocalories', () => {
+    expect(
+      menuBadges(menuFood(derived, { allergensOn: false, kilojoules: true }), LIST, 'en'),
+    ).toEqual([{ kind: 'energy', kcal: 455, kj: 1903, per: 'serving', approximate: true }]);
+    expect(
+      menuBadges(
+        menuFood(
+          { nutrition: { per100g, source: 'declared' } },
+          { allergensOn: false, kilojoules: true },
+        ),
+        LIST,
+        'en',
+      ),
+    ).toEqual([{ kind: 'energy', kcal: 152, kj: 634, per: '100g', approximate: false }]);
   });
 });

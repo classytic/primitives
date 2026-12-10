@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.41.0 — 2026-12-10
+
+Additive: no existing field, export or output changes.
+
+- Added `./allergen-lists`: `EU_ALLERGENS` (Regulation (EU) No 1169/2011 Annex II), `US_ALLERGENS` (FD&C Act 201(qq) with the FASTER Act; FDA Table 1 tree nuts), `ANZ_ALLERGENS` (Food Standards Code S9-3), `REGULATED_ALLERGEN_LISTS`, `ALLERGEN_CODES` (one lowercase code per allergen across lists with its GS1 AllergenTypeCode and `broader` codes) and `allergenCodeForGs1`. Every entry cites its source. Consumers: a country pack can serve one of these lists in place of hand-written data.
+- `./allergens`: `AllergenEntry` takes optional `broader` (the codes it is a kind of), `gs1` and `cites`; `allergenListIssues` also names a bad broader code, a broader cycle, a bad GS1 type and an empty citation. New `broaderAllergenCodes`, `mergeAllergenLists` (later labels win per locale; throws on a code given two GS1 types) and `matchAllergiesIn(list, declared, facts)`, which matches an allergy and a food stated at different granularity (`tree-nut` and `cashew`, `gluten` and `wheat`). `matchAllergies` is unchanged. Consumers: no action; a host that keeps only `{ code, labels }` of an entry drops `broader`, so switch to `matchAllergiesIn` only after carrying it.
+- `./nutrition`: optional `sodiumMg`, `transFatG`, `addedSugarsG`, `cholesterolMg` and `additional` (rows `{ code, amount, unit }` keyed by a `./nutrient-codes` code); `SALT_PER_SODIUM` (2.5), `saltFromSodiumMg`, `sodiumMgFromSalt`, `saltOf`, `sodiumOf`; `KJ_PER_KCAL` (4.184) and `energyKj`. A sum reads salt from sodium and the reverse; `nutritionIssues` names added sugars over sugars, trans fat over fat, salt and sodium that disagree, a new field over 100 g per 100 g, and an unknown, misunited, repeated or named-field `additional` code; `additionalNutrientIssues(rows)` checks rows at any quantity (a per-serving statement). Consumers: a strict nutrient schema adds the new optional fields.
+- Added `./nutrient-codes`: `NUTRIENT_CODES` (GS1 NutrientTypeCode values for the vitamins and minerals of Regulation (EU) No 1169/2011 Annex XIII and four more panel lines, each with its unit), `NAMED_NUTRIENT_CODES`, `NUTRIENT_UNIT_GRAMS`, `nutrientCode`. A new nutrient is a row. Consumers: no action.
+- `./menu-food`: `menuFood(food, { allergensOn, kilojoules: true })` adds `kjPer100g` / `kjPerServing` (whole kJ from the unrounded kcal) and the energy badge carries `kj`. Without the option the output is unchanged. Consumers: an ANZ or EU menu passes `kilojoules: true`.
+
 ## 0.40.1 — 2026-12-10
 
 - `./approval`: delegated requests. `ApprovalRequest.delegated` (made by a delegate, e.g. an API key, acting for `by`) keeps `by` on the steps in `attachRequest`; `applyDecision` accepts `by`'s approval only with `inPerson: true` (`DecisionInput.inPerson`); the delegate's own decision stays `SELF_APPROVAL`. Additive; consumers: none to change. Test: `tests/unit/approval.test.ts`.

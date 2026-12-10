@@ -7,9 +7,12 @@ import {
   type AllergenList,
   allergenLabel,
   allergenListIssues,
+  broaderAllergenCodes,
   codesOutsideList,
   matchAllergies,
+  matchAllergiesIn,
   mergeAllergenFacts,
+  mergeAllergenLists,
   normalizeAllergenFacts,
 } from '../../src/food/allergens.js';
 
@@ -104,5 +107,143 @@ describe('allergen facts', () => {
       mayContain: ['peanut'],
     });
     expect(matchAllergies(['egg'], facts)).toEqual({ contains: [], mayContain: [] });
+  });
+});
+
+const nested: AllergenList = [
+  { code: 'tree-nut', labels: { en: 'Tree nuts' }, gs1: 'AN' },
+  { code: 'cashew', labels: { en: 'Cashew' }, broader: ['tree-nut'], gs1: 'SC' },
+  { code: 'almond', labels: { en: 'Almond' }, broader: ['tree-nut'], gs1: 'SA' },
+  { code: 'wheat', labels: { en: 'Wheat' }, broader: ['gluten'] },
+  { code: 'spelt', labels: { en: 'Spelt' }, broader: ['wheat'] },
+  { code: 'milk', labels: { en: 'Milk' }, gs1: 'AM', cites: ['Annex II, point 7'] },
+];
+
+describe('broader codes, GS1 types and citations on a list', () => {
+  it('are valid when each broader code is a code, each GS1 type is one and each citation says something', () => {
+    expect(allergenListIssues(nested)).toEqual([]);
+  });
+
+  it('name a bad broader code, a code broader than itself, a bad GS1 type and an empty citation', () => {
+    expect(
+      allergenListIssues([
+        { code: 'cashew', labels: { en: 'Cashew' }, broader: ['Tree nut'] },
+        { code: 'milk', labels: { en: 'Milk' }, broader: ['milk'] },
+        { code: 'egg', labels: { en: 'Egg' }, gs1: 'ae' },
+        { code: 'soy', labels: { en: 'Soy' }, cites: [' '] },
+      ]),
+    ).toEqual([
+      'code "cashew" names an invalid broader code "Tree nut"',
+      'code "milk" is broader than itself',
+      'code "egg" has an invalid GS1 allergen type "ae"',
+      'code "soy" has an empty citation',
+    ]);
+  });
+
+  it('name every code on a cycle of broader links', () => {
+    expect(
+      allergenListIssues([
+        { code: 'a', labels: { en: 'A' }, broader: ['b'] },
+        { code: 'b', labels: { en: 'B' }, broader: ['c'] },
+        { code: 'c', labels: { en: 'C' }, broader: ['a'] },
+        { code: 'd', labels: { en: 'D' }, broader: ['a'] },
+      ]),
+    ).toEqual([
+      'code "a" is broader than itself',
+      'code "b" is broader than itself',
+      'code "c" is broader than itself',
+    ]);
+  });
+
+  it('give every code a code is a kind of, through codes off the list too', () => {
+    expect(broaderAllergenCodes(nested, 'spelt')).toEqual(['gluten', 'wheat']);
+    expect(broaderAllergenCodes(nested, 'milk')).toEqual([]);
+    expect(broaderAllergenCodes(nested, 'unknown')).toEqual([]);
+  });
+});
+
+describe('matching allergies across granularity', () => {
+  it('matches an allergy to a group against a food stating a member', () => {
+    expect(
+      matchAllergiesIn(nested, ['tree-nut'], { contains: ['cashew'], mayContain: ['almond'] }),
+    ).toEqual({
+      contains: ['cashew'],
+      mayContain: ['almond'],
+    });
+    expect(
+      matchAllergiesIn(nested, ['gluten'], { contains: ['spelt'], mayContain: [] }).contains,
+    ).toEqual(['spelt']);
+  });
+
+  it('matches an allergy to a member against a food stating only the group, which may be that member', () => {
+    expect(
+      matchAllergiesIn(nested, ['cashew'], { contains: ['tree-nut'], mayContain: [] }),
+    ).toEqual({
+      contains: ['tree-nut'],
+      mayContain: [],
+    });
+  });
+
+  it('never matches a sibling: an almond allergy against cashew, a spelt food against an oats allergy', () => {
+    expect(matchAllergiesIn(nested, ['almond'], { contains: ['cashew'], mayContain: [] })).toEqual({
+      contains: [],
+      mayContain: [],
+    });
+    expect(
+      matchAllergiesIn(nested, ['oats'], { contains: ['spelt'], mayContain: [] }).contains,
+    ).toEqual([]);
+  });
+
+  it('agrees with matchAllergies on a flat list', () => {
+    const facts = { contains: ['milk'], mayContain: ['peanut'] };
+    expect(matchAllergiesIn(list, ['peanut', 'milk', 'egg'], facts)).toEqual(
+      matchAllergies(['peanut', 'milk', 'egg'], facts),
+    );
+  });
+});
+
+describe('merging allergen lists', () => {
+  it('keeps one entry per code: later labels win per locale, broader codes and citations unite', () => {
+    expect(
+      mergeAllergenLists([
+        [
+          {
+            code: 'walnut',
+            labels: { en: 'Walnuts', fr: 'Noix' },
+            broader: ['tree-nut'],
+            gs1: 'SW',
+            cites: ['EU'],
+          },
+        ],
+        [
+          {
+            code: 'walnut',
+            labels: { en: 'Walnut' },
+            broader: ['tree-nut'],
+            gs1: 'SW',
+            cites: ['US'],
+          },
+        ],
+        [{ code: 'milk', labels: { bn: 'দুধ' } }],
+      ]),
+    ).toEqual([
+      {
+        code: 'walnut',
+        labels: { en: 'Walnut', fr: 'Noix' },
+        broader: ['tree-nut'],
+        gs1: 'SW',
+        cites: ['EU', 'US'],
+      },
+      { code: 'milk', labels: { bn: 'দুধ' } },
+    ]);
+  });
+
+  it('refuses a code given two GS1 types', () => {
+    expect(() =>
+      mergeAllergenLists([
+        [{ code: 'milk', labels: { en: 'Milk' }, gs1: 'AM' }],
+        [{ code: 'milk', labels: { en: 'Milk' }, gs1: 'GOM' }],
+      ]),
+    ).toThrow('allergen "milk" has two GS1 allergen types: "AM" and "GOM"');
   });
 });
