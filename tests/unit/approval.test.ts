@@ -462,6 +462,45 @@ describe('attachRequest — maker-checker', () => {
     }
   });
 
+  it('a delegated request keeps its person on the steps; they approve only in person', () => {
+    const chain = createChain({
+      order: 'sequential',
+      steps: [{ id: 'mgr', approvers: [{ id: 'alice' }] }],
+    });
+    const attached = attachRequest(chain, { by: 'alice', at, delegated: true });
+    expect(attached.steps[0]?.approvers.map((a) => a.id)).toEqual(['alice']);
+    try {
+      applyDecision(attached, { stepId: 'mgr', approverId: 'alice', decision: 'approved' });
+      expect.unreachable('through the delegate (not in person) the requester is refused');
+    } catch (e) {
+      expect((e as ApprovalError).code).toBe('SELF_APPROVAL');
+    }
+    const decided = applyDecision(attached, {
+      stepId: 'mgr',
+      approverId: 'alice',
+      decision: 'approved',
+      inPerson: true,
+    });
+    expect(isApproved(decided)).toBe(true);
+  });
+
+  it('inPerson does not open a request the person made themselves', () => {
+    const chain = createChain({
+      order: 'sequential',
+      steps: [{ id: 'mgr', approvers: [{ id: 'alice' }, { id: 'bob' }] }],
+    });
+    const attached = attachRequest(chain, { by: 'alice', at });
+    expect(attached.steps[0]?.approvers.map((a) => a.id)).toEqual(['bob']);
+    expect(() =>
+      applyDecision(attached, {
+        stepId: 'mgr',
+        approverId: 'alice',
+        decision: 'approved',
+        inPerson: true,
+      }),
+    ).toThrow(/requested this approval/);
+  });
+
   it('throws NO_INDEPENDENT_APPROVER when removal breaks the quorum', () => {
     const chain = createChain({
       order: 'parallel',

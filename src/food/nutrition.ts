@@ -41,7 +41,11 @@ export function nutrientsFor(per100: Nutrients, grams: number): Nutrients {
 export function sumNutrients(shares: readonly Nutrients[]): Nutrients {
   const optional = new Set<string>(OPTIONAL);
   return build((key) => {
-    if (optional.has(key) && (shares.length === 0 || shares.some((share) => share[key] === undefined))) return undefined;
+    if (
+      optional.has(key) &&
+      (shares.length === 0 || shares.some((share) => share[key] === undefined))
+    )
+      return undefined;
     return shares.reduce((total, share) => total + (share[key] ?? 0), 0);
   });
 }
@@ -57,9 +61,11 @@ export function nutritionIssues(per100: Nutrients): string[] {
   for (const key of KEYS) {
     const value = per100[key];
     if (value === undefined) continue;
-    if (!Number.isFinite(value) || value < 0) issues.push(`${key} is not a finite amount of at least zero`);
+    if (!Number.isFinite(value) || value < 0)
+      issues.push(`${key} is not a finite amount of at least zero`);
   }
   const mass = per100.proteinG + per100.fatG + per100.carbohydrateG;
-  if (Number.isFinite(mass) && mass > 100) issues.push('protein, fat and carbohydrate weigh more than 100 g per 100 g');
+  if (Number.isFinite(mass) && mass > 100)
+    issues.push('protein, fat and carbohydrate weigh more than 100 g per 100 g');
   return issues;
 }

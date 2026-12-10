@@ -10,22 +10,45 @@ import type { Nutrients } from './nutrition.js';
 /** The facts a food may carry (structurally the catalog's `FoodFacts`). */
 export interface MenuFoodInput {
   allergens?: AllergenFacts | undefined;
-  nutrition?: { per100g: Nutrients; perServing?: Nutrients | undefined; servingGrams?: number | undefined; source: 'derived' | 'declared' } | undefined;
+  nutrition?:
+    | {
+        per100g: Nutrients;
+        perServing?: Nutrients | undefined;
+        servingGrams?: number | undefined;
+        source: 'derived' | 'declared';
+      }
+    | undefined;
 }
 
 export interface MenuFood {
   /** `complete: false`: an ingredient stated no allergens, so the food may hold more than it lists. */
   allergens?: { contains: string[]; mayContain: string[]; complete: boolean };
   /** Whole kilocalories; `approximate` when derived from a recipe's ingredient facts. */
-  energy?: { kcalPer100g: number; kcalPerServing?: number; servingGrams?: number; approximate: boolean };
+  energy?: {
+    kcalPer100g: number;
+    kcalPerServing?: number;
+    servingGrams?: number;
+    approximate: boolean;
+  };
 }
 
 /** The menu's view of a food; `null` when it shows nothing. */
-export function menuFood(food: MenuFoodInput | undefined, opts: { allergensOn: boolean }): MenuFood | null {
+export function menuFood(
+  food: MenuFoodInput | undefined,
+  opts: { allergensOn: boolean },
+): MenuFood | null {
   const a = opts.allergensOn ? food?.allergens : undefined;
   const n = food?.nutrition;
   const out: MenuFood = {
-    ...(a ? { allergens: { contains: [...a.contains], mayContain: [...a.mayContain], complete: !a.unknownFrom?.length } } : {}),
+    ...(a
+      ? {
+          allergens: {
+            contains: [...a.contains],
+            mayContain: [...a.mayContain],
+            complete: !a.unknownFrom?.length,
+          },
+        }
+      : {}),
     ...(n
       ? {
           energy: {
@@ -51,13 +74,22 @@ export function menuBadges(menu: MenuFood | null, list: AllergenList, locale: st
   if (!menu) return [];
   const a = menu.allergens;
   const e = menu.energy;
-  const allergen = (kind: 'contains' | 'may-contain') => (code: string): MenuBadge => ({ kind, code, label: allergenLabel(list, code, locale) });
+  const allergen =
+    (kind: 'contains' | 'may-contain') =>
+    (code: string): MenuBadge => ({ kind, code, label: allergenLabel(list, code, locale) });
   return [
     ...(a ? a.contains.map(allergen('contains')) : []),
     ...(a ? a.mayContain.map(allergen('may-contain')) : []),
     ...(a && !a.complete ? [{ kind: 'incomplete' as const }] : []),
     ...(e
-      ? [{ kind: 'energy' as const, kcal: e.kcalPerServing ?? e.kcalPer100g, per: e.kcalPerServing === undefined ? ('100g' as const) : ('serving' as const), approximate: e.approximate }]
+      ? [
+          {
+            kind: 'energy' as const,
+            kcal: e.kcalPerServing ?? e.kcalPer100g,
+            per: e.kcalPerServing === undefined ? ('100g' as const) : ('serving' as const),
+            approximate: e.approximate,
+          },
+        ]
       : []),
   ];
 }

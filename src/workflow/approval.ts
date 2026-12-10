@@ -108,6 +108,11 @@ export interface ApprovalRequest {
     readonly unit?: 'minor';
     readonly category?: string;
   };
+  /**
+   * The request was made by a delegate acting for `by` (an API key): `by` stays an approver, and may
+   * decide it IN PERSON ({@link DecisionInput} `inPerson`); the delegate itself never may.
+   */
+  readonly delegated?: true;
 }
 
 export interface CreateChainInput {
@@ -255,12 +260,16 @@ export function notRequiredChain(reason: string): ApprovalChain {
  * Stamp the requester onto a chain and remove them from every step's approvers
  * (maker-checker). A zero-step chain gets the request and nothing else.
  *
+ * A `delegated` request keeps `by` on its steps: the person reviews their delegate's request.
+ *
  * @throws ApprovalError `NO_INDEPENDENT_APPROVER` when a step is left with
  *   fewer approvers than `requiredApprovals` — nobody else can approve it.
  */
 export function attachRequest(chain: ApprovalChain, request: ApprovalRequest): ApprovalChain {
   const steps = chain.steps.map((step) => {
-    const approvers = step.approvers.filter((a) => a.id !== request.by);
+    const approvers = request.delegated
+      ? step.approvers
+      : step.approvers.filter((a) => a.id !== request.by);
     if (step.status === 'pending' && approvers.length < step.requiredApprovals) {
       throw new ApprovalError(
         'NO_INDEPENDENT_APPROVER',
@@ -371,6 +380,8 @@ export interface DecisionInput {
   readonly note?: string;
   readonly decidedAt?: Date;
   readonly actorOrganizationId?: string;
+  /** The approver acts in person (not through a delegate): only then may they decide their delegate's request. */
+  readonly inPerson?: boolean;
 }
 
 /**
@@ -396,7 +407,13 @@ export function applyDecision(chain: ApprovalChain, input: DecisionInput): Appro
     );
   }
 
-  if (input.decision === 'approved' && chain.request && chain.request.by === input.approverId) {
+  const reviewsDelegate = chain.request?.delegated === true && input.inPerson === true;
+  if (
+    input.decision === 'approved' &&
+    chain.request &&
+    chain.request.by === input.approverId &&
+    !reviewsDelegate
+  ) {
     throw new ApprovalError(
       'SELF_APPROVAL',
       `approver ${input.approverId} requested this approval and may not approve it`,

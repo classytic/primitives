@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.40.1 — 2026-12-10
+
+- `./approval`: delegated requests. `ApprovalRequest.delegated` (made by a delegate, e.g. an API key, acting for `by`) keeps `by` on the steps in `attachRequest`; `applyDecision` accepts `by`'s approval only with `inPerson: true` (`DecisionInput.inPerson`); the delegate's own decision stays `SELF_APPROVAL`. Additive; consumers: none to change. Test: `tests/unit/approval.test.ts`.
+
 ## 0.40.0 — 2026-12-09
 
 - Added `./menu-food`: `menuFood(food, { allergensOn })` (what a menu shows of a food: allergens while the list is on, `complete: false` when an ingredient stated none; energy in whole kcal, `approximate` when derived) and `menuBadges(menu, list, locale)` (contains, may contain, incomplete, energy; allergens labelled). Consumers: no action.

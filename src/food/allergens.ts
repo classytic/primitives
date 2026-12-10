@@ -48,7 +48,8 @@ export function allergenListIssues(list: AllergenList): string[] {
     }
     if (seen.has(entry.code)) issues.push(`code "${entry.code}" listed twice`);
     seen.add(entry.code);
-    if (!Object.values(entry.labels).some((label) => label.trim() !== '')) issues.push(`code "${entry.code}" has no label`);
+    if (!Object.values(entry.labels).some((label) => label.trim() !== ''))
+      issues.push(`code "${entry.code}" has no label`);
   }
   return issues;
 }
@@ -82,7 +83,10 @@ export function normalizeAllergenFacts(facts: AllergenFacts): AllergenFacts {
 }
 
 /** The union of every part's sets, normalised. */
-export function mergeAllergenFacts(parts: readonly AllergenSets[]): { contains: string[]; mayContain: string[] } {
+export function mergeAllergenFacts(parts: readonly AllergenSets[]): {
+  contains: string[];
+  mayContain: string[];
+} {
   const { contains, mayContain } = normalizeAllergenFacts({
     contains: parts.flatMap((part) => part.contains),
     mayContain: parts.flatMap((part) => part.mayContain),
@@ -92,7 +96,10 @@ export function mergeAllergenFacts(parts: readonly AllergenSets[]): { contains: 
 }
 
 /** Which of the guest's allergies the food contains, and which it may contain. */
-export function matchAllergies(declared: readonly string[], facts: AllergenSets): { contains: string[]; mayContain: string[] } {
+export function matchAllergies(
+  declared: readonly string[],
+  facts: AllergenSets,
+): { contains: string[]; mayContain: string[] } {
   const merged = mergeAllergenFacts([facts]);
   const allergies = new Set(declared);
   return {

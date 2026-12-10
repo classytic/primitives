@@ -4,13 +4,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  type AllergenList,
   allergenLabel,
   allergenListIssues,
   codesOutsideList,
   matchAllergies,
   mergeAllergenFacts,
   normalizeAllergenFacts,
-  type AllergenList,
 } from '../../src/food/allergens.js';
 
 const list: AllergenList = [
@@ -36,21 +36,32 @@ describe('an allergen list', () => {
   });
 
   it('names every code outside it, once each', () => {
-    expect(codesOutsideList(list, ['peanut', 'gluten', 'gluten', 'shellfish'])).toEqual(['gluten', 'shellfish']);
+    expect(codesOutsideList(list, ['peanut', 'gluten', 'gluten', 'shellfish'])).toEqual([
+      'gluten',
+      'shellfish',
+    ]);
     expect(codesOutsideList(list, ['milk'])).toEqual([]);
   });
 
   it('labels a code in the asked locale, then English, then the first label, then the code itself', () => {
     expect(allergenLabel(list, 'peanut', 'bn')).toBe('চিনাবাদাম');
     expect(allergenLabel(list, 'milk', 'bn')).toBe('Milk');
-    expect(allergenLabel([{ code: 'mustard', labels: { fr: 'Moutarde' } }], 'mustard', 'bn')).toBe('Moutarde');
+    expect(allergenLabel([{ code: 'mustard', labels: { fr: 'Moutarde' } }], 'mustard', 'bn')).toBe(
+      'Moutarde',
+    );
     expect(allergenLabel(list, 'lupin', 'en')).toBe('lupin');
   });
 });
 
 describe('allergen facts', () => {
   it('sort and dedupe, and a code the food contains is not also "may contain"', () => {
-    expect(normalizeAllergenFacts({ contains: ['milk', 'peanut', 'milk'], mayContain: ['sesame', 'peanut'], source: 'declared' })).toEqual({
+    expect(
+      normalizeAllergenFacts({
+        contains: ['milk', 'peanut', 'milk'],
+        mayContain: ['sesame', 'peanut'],
+        source: 'declared',
+      }),
+    ).toEqual({
       contains: ['milk', 'peanut'],
       mayContain: ['sesame'],
       source: 'declared',
@@ -58,13 +69,22 @@ describe('allergen facts', () => {
   });
 
   it('keep the ingredients that stated nothing, sorted, so a derived set reads as a floor', () => {
-    expect(normalizeAllergenFacts({ contains: ['milk'], mayContain: [], source: 'derived', unknownFrom: ['sku-b', 'sku-a', 'sku-b'] })).toEqual({
+    expect(
+      normalizeAllergenFacts({
+        contains: ['milk'],
+        mayContain: [],
+        source: 'derived',
+        unknownFrom: ['sku-b', 'sku-a', 'sku-b'],
+      }),
+    ).toEqual({
       contains: ['milk'],
       mayContain: [],
       source: 'derived',
       unknownFrom: ['sku-a', 'sku-b'],
     });
-    expect(normalizeAllergenFacts({ contains: [], mayContain: [], source: 'derived', unknownFrom: [] })).toEqual({ contains: [], mayContain: [], source: 'derived' });
+    expect(
+      normalizeAllergenFacts({ contains: [], mayContain: [], source: 'derived', unknownFrom: [] }),
+    ).toEqual({ contains: [], mayContain: [], source: 'derived' });
   });
 
   it('merge as a union: a part never removes a code another part brings', () => {
@@ -77,9 +97,12 @@ describe('allergen facts', () => {
     ).toEqual({ contains: ['milk', 'sesame'], mayContain: ['peanut'] });
   });
 
-  it('match a guest\'s allergies against what the food contains and what it may contain', () => {
+  it("match a guest's allergies against what the food contains and what it may contain", () => {
     const facts = { contains: ['milk'], mayContain: ['peanut'] };
-    expect(matchAllergies(['peanut', 'milk', 'egg'], facts)).toEqual({ contains: ['milk'], mayContain: ['peanut'] });
+    expect(matchAllergies(['peanut', 'milk', 'egg'], facts)).toEqual({
+      contains: ['milk'],
+      mayContain: ['peanut'],
+    });
     expect(matchAllergies(['egg'], facts)).toEqual({ contains: [], mayContain: [] });
   });
 });
