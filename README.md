@@ -82,9 +82,11 @@ subpath imports only.
 | `/sla` | `breachedAt`, `remainingMs`, `elapsedMs`, `isBreached`, `consumedFraction`, `validateSLA`, `SLAError`, `SLA`, `BreachPolicy` |
 | `/timezone` | civil dates and zones (`civilDateOf`, `civilDateToInstant`, `addCivilDays`, `addCivilMonths`, ...) plus daily wall-clock windows: `WallTime`, `WallWindow`, `parseWallTime`, `wallTimeOf`, `wallInstant`, `resolveWallWindow`, `wallWindowAt`, `wallWindowStartsBetween` (overnight, DST-exact, half-open) |
 | `/identifier` | `cleanIdentifier` (invisible marks removed, NFKC, digits to ASCII, trimmed), `asciiDigits` (every Unicode decimal digit), `stripInvisible` (`\p{Cf}`) for pasted staff numbers, national IDs, e-mail |
+| `/slug` | `slugify` (NFKD, `&` as "and", `unicode` keeps every script, `transliterate` tables, `maxLength` at a word boundary, `reserved`, `pre`/`post` hooks; never an empty slug: `onEmpty` throws, hashes or calls you), `createSlugifier`, `suffixSlug`, `isSlug`, `slugHash` |
 | `/concurrency` | `mapBounded(items, concurrency, fn)` (worker pool, ordered results, fail-fast after in-flight settle; `NaN` concurrency throws), `chunked(items, size)` |
 | `/mac-token` | `createSealedToken` (claims in the token), `createProofToken` (a MAC over facts the server recomputes): HMAC-SHA256 (`node:crypto`), required `purpose`, keyring rotation, injected clock, explicit expiry or `'never'`; `MacKeyring`, `MacExpiry`, `OpenedToken`, `CheckedProof`, `MacTokenRefusal`, `MacTokenError`, `MAC_TOKEN_SINGLE_KID` |
 | `/hash-chain` | `hashLink`, `appendLink`, `verifyChain` (Web Crypto, any runtime) and their `*Sync` twins (`node:crypto`), `genesisHash`, `chainHead`, `canonicalPayload`, `parseLinkHash`, `isHashAlgorithm`, `HASH_ALGORITHMS`, `HashChainError`, `ChainLink`, `ChainVerification`, `ChainBreakReason` |
+| `/signature-evidence` | `createSignatureEvidence`, `sealSignature`, `verifySignature`: the record of an electronic acknowledgement (name, consent text, document SHA-256, time) sealed as a `/hash-chain` link. Evidence of no later edit, not a cryptographic signature. |
 
 ## Design
 

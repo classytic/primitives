@@ -1,6 +1,6 @@
 {
   "name": "@classytic/primitives",
-  "version": "0.41.0",
+  "version": "0.42.0",
   "description": "Framework-agnostic TypeScript primitives shared across Classytic packages — Money, events, pagination, tenant config, and other building blocks.",
   "author": "Classytic",
   "license": "MIT",
@@ -337,6 +337,11 @@
       "types": "./dist/identifier.d.mts",
       "default": "./dist/identifier.mjs"
     },
+    "./slug": {
+      "@classytic/source": "./src/identity/slug.ts",
+      "types": "./dist/slug.d.mts",
+      "default": "./dist/slug.mjs"
+    },
     "./stock-level": {
       "@classytic/source": "./src/inventory/stock-level.ts",
       "types": "./dist/stock-level.d.mts",
@@ -356,6 +361,11 @@
       "@classytic/source": "./src/security/hash-chain.ts",
       "types": "./dist/hash-chain.d.mts",
       "default": "./dist/hash-chain.mjs"
+    },
+    "./signature-evidence": {
+      "@classytic/source": "./src/security/signature-evidence.ts",
+      "types": "./dist/signature-evidence.d.mts",
+      "default": "./dist/signature-evidence.mjs"
     },
     "./quantity": {
       "@classytic/source": "./src/inventory/quantity.ts",
@@ -388,6 +398,78 @@
       "default": "./dist/testing/stock-key-seam.mjs"
     }
   },
+  "classytic": {
+    "clientSafe": [
+      "./money",
+      "./currency",
+      "./unit-cost-rate",
+      "./price-basis",
+      "./address",
+      "./period",
+      "./calendar",
+      "./calendar-facts",
+      "./timezone",
+      "./reference",
+      "./fault-attribution",
+      "./context",
+      "./environment",
+      "./events",
+      "./event-wire",
+      "./durable-events",
+      "./event-infra",
+      "./result",
+      "./registry",
+      "./brand",
+      "./split-allocation",
+      "./approval",
+      "./cadence",
+      "./hold",
+      "./sla",
+      "./shelf-life",
+      "./allergens",
+      "./allergen-lists",
+      "./nutrition",
+      "./nutrient-codes",
+      "./menu-food",
+      "./period-snapshot",
+      "./person",
+      "./person-parse",
+      "./identity-verification",
+      "./state-machine",
+      "./bank-transaction",
+      "./payment-gateway",
+      "./payment-method-kind",
+      "./payment-allocation-status",
+      "./monetization",
+      "./proration",
+      "./payment-events",
+      "./phone",
+      "./status-history",
+      "./condition",
+      "./mixin",
+      "./deadline",
+      "./concurrency",
+      "./sla-policy",
+      "./retention",
+      "./csv",
+      "./state-diagram",
+      "./suspension",
+      "./legal-form",
+      "./subject",
+      "./item-identity",
+      "./identifier",
+      "./slug",
+      "./stock-level",
+      "./signed-token",
+      "./hash-chain",
+      "./signature-evidence",
+      "./quantity",
+      "./usage-pricing",
+      "./item-stock",
+      "./item-facts",
+      "./line-settlement"
+    ]
+  },
   "files": [
     "dist",
     "skills",
@@ -410,17 +492,26 @@
     "test:smoke": "node tests/smoke/smoke.mjs",
     "check-skills": "node scripts/check-skills.mjs",
     "push": "classytic-push",
-    "prepublishOnly": "npm run typecheck && npm run test && npm run build && npm run test:smoke && npm run check-skills",
-    "release": "npm run build && npm run typecheck && npm publish --access public"
+    "prepublishOnly": "pnpm run typecheck && pnpm run test && pnpm run build && pnpm run test:smoke && pnpm run check-skills && pnpm run check:client-safe && pnpm run typecheck:dist && pnpm run lint:package",
+    "release": "pnpm run build && pnpm run typecheck && pnpm publish --access public",
+    "check:client-safe": "node ../../scripts/check-client-safe.mjs --package .",
+    "changeset": "changeset",
+    "lint:package": "publint --strict --pack pnpm && pnpm pack --out node_modules/.cache/lint-package.tgz && attw node_modules/.cache/lint-package.tgz --profile esm-only",
+    "lint:dependencies": "knip && knip --production",
+    "typecheck:dist": "node tests/dist-check/run.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "@classytic/dev-tools": ">=0.2.1",
-    "@types/node": "^26.6.6",
-    "publint": "^0.3.25",
-    "tsdown": "^0.23.4",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "@arethetypeswrong/cli": "catalog:",
+    "@biomejs/biome": "catalog:",
+    "@changesets/cli": "catalog:",
+    "@classytic/dev-tools": "catalog:fleet",
+    "@types/node": "catalog:",
+    "knip": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "keywords": [
     "typescript",
@@ -433,5 +524,6 @@
     "tenant",
     "classytic",
     "commerce"
-  ]
+  ],
+  "packageManager": "pnpm@12.28.0"
 }

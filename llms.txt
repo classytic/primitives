@@ -9,10 +9,10 @@ Money
 /unit-cost-rate: unit cost (unitCostRateFromTotal, extendedAmount)
 /price-basis: price by weight or time (resolvePriceBasisTotal)
 /usage-pricing: rate cards (priceUsage)
-/monetization: sale kinds (unitPriceOf, monetizationKindOf)
+/monetization: sale kinds (unitPriceOf)
 /proration: period shares (periodProgress, splitByPeriodFraction)
-/payment-gateway, /payment-method-kind, /payment-allocation-status, /bank-transaction: payment and bank shapes
-/payment-events: payloads (isPaymentEvent, isFundsReceived)
+/payment-gateway, /payment-method-kind, /payment-allocation-status, /bank-transaction: payment, bank shapes
+/payment-events: payloads (isPaymentEvent)
 
 Time
 /timezone: zoned days (civilDateOf, wallWindowAt)
@@ -44,7 +44,7 @@ Workflow
 /condition: stored rules (evaluate)
 
 People
-/person, /person-parse: names (formatDisplayName, nameFromString)
+/person, /person-parse: names (formatDisplayName)
 /phone: E.164 (parsePhone)
 /otp: codes (createOtpChallenge, verifyOtpChallenge)
 /identity-verification: KYC (isVerified)
@@ -52,6 +52,7 @@ People
 /legal-form: LEGAL_FORMS
 /address: geo, formats (distanceMeters, validateAddress)
 /identifier: pasted IDs (cleanIdentifier)
+/slug: URL slugs (slugify)
 
 Stock
 /quantity: decimal grid (addQuantity, snapQuantity)
@@ -69,12 +70,13 @@ Base
 /context: OperationContext, operationIdentity
 /mixin: withMixin, getMixin
 /environment: readEnv, isProductionEnv
-/fault-attribution: attributeFault
+/fault-attribution: faults
 /signed-token: signToken, verifyToken
 /mac-token: createSealedToken, createProofToken
 /canonical: canonicalDigest
 /hash-chain: hashLink, verifyChain
+/signature-evidence: verifySignature
 /csv: escapeCsvCell, csvRecord, csvLines
 /retention: createPurgeEvidence
 
-Not here: pagination, tenant, errors (@classytic/repo-core).
+Not here: pagination, tenant, errors (repo-core).

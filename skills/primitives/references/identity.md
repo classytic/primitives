@@ -1,6 +1,6 @@
 # People and identity: person, phone, OTP, verification, subject
 
-Subpaths: `/person`, `/person-parse`, `/phone`, `/otp`, `/identity-verification`, `/subject`, `/legal-form`, `/identifier`. Addresses are in `references/address.md`.
+Subpaths: `/person`, `/person-parse`, `/phone`, `/otp`, `/identity-verification`, `/subject`, `/legal-form`, `/identifier`, `/slug`. Addresses are in `references/address.md`.
 
 ## /person
 - `PersonName` is `{ given, family, middle?, prefix?, suffix?, preferred? }`. `formatFullName(name)` joins the parts; `formatDisplayName(name)` prefers `preferred`, else given and family.
@@ -86,4 +86,19 @@ import { cleanIdentifier } from "@classytic/primitives/identifier";
 const staffNumber = (v: string) => cleanIdentifier(v).toUpperCase();
 const nationalId = (v: string) => cleanIdentifier(v).replace(/\s+/g, "");
 console.log(staffNumber("e\u0662\u0660\u0660\u200F"), nationalId("\u0661\u0662 34")); // "E200", "1234"
+```
+
+## /slug
+Text to URL slug. A slug is readable and derived from text; opaque ids and tokens are `/signed-token`, `/mac-token`.
+- `slugify(text, options?)`: NFKD folds Latin diacritics, `&` reads "and", punctuation splits words, apostrophes drop, lowercase, `-` joins. Same input, same slug; a slug slugifies to itself.
+- Other scripts: ASCII mode drops them; `unicode: true` keeps every script (NFC); `transliterate` takes a one-character table or a function. A result with nothing left throws `SlugError` `EMPTY_SLUG` unless `onEmpty: "hash"` (8 hex digits of the input) or a function. Blank input always throws `EMPTY_INPUT`.
+- `separator`, `lowercase`, `maxLength` (code points, cut at a word boundary), `replacements` (caller first), `pre` / `post` hooks (arrays, in order), `reserved` with `onReserved: "throw" | "suffix"`.
+- `createSlugifier(options)` validates once; `suffixSlug(base, n, { maxLength })` is the collision form; `isSlug(v, options)` checks a typed slug; `slugHash(text)`.
+
+```ts
+import { slugify } from "@classytic/primitives/slug";
+
+console.log(slugify("Café Crème & Co.")); // "cafe-creme-and-co"
+console.log(slugify("ঢাকা শাখা", { unicode: true })); // "ঢাকা-শাখা"
+console.log(slugify("ঢাকা শাখা", { onEmpty: "hash" }).length); // 8
 ```

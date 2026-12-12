@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.42.0 — 2026-12-12
+
+- Added `./signature-evidence` (client-safe): `createSignatureEvidence`, `canonicalEvidence`, `sealSignature` / `verifySignature` and their `*Sync` twins seal an electronic-acknowledgement record as a `/hash-chain` link.
+
+- Built with tsdown 0.23 and TypeScript 7 (declarations keep their docblocks), tested on vitest 5; installs with pnpm; release notes come from changesets. Consumers: none to change.
+- Added `./slug` (0.42.0, client-safe): `slugify` (NFKD diacritic folding, `&` as "and", punctuation splits words, `unicode: true` keeps every script in NFC, `transliterate` table or function, `replacements`, `pre`/`post` hooks, `maxLength` at a word boundary, `reserved` with `onReserved`), `createSlugifier`, `suffixSlug`, `isSlug`, `slugHash`, `SlugError`. A text that leaves no slug character never returns `''`: `onEmpty` throws `EMPTY_SLUG` (default), hashes the input or calls the caller. Consumers: replace a local slugify with this one; a host on `@classytic/mongoose-slug-plugin` moves to mongokit's `slugPlugin`.
+- `classytic.clientSafe` in package.json (0.41.1) names the subpaths a browser bundle may load: every subpath except `./canonical`, `./outbox`, `./memory-outbox`, `./idempotency`, `./otp`, `./mac-token` (they load `node:crypto`) and `./testing/stock-key-seam`. Their built graph reaches no server module or Node builtin, checked by `check:client-safe` before publish. Consumers: none to change.
+
 ## 0.41.0 — 2026-12-10
 
 Additive: no existing field, export or output changes.

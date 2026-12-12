@@ -72,6 +72,8 @@ const checks = [
   ['./csv', 'csvLines'],
   ['./identifier', 'cleanIdentifier'],
   ['./identifier', 'asciiDigits'],
+  ['./slug', 'slugify'],
+  ['./slug', 'createSlugifier'],
   ['./concurrency', 'mapBounded'],
   ['./concurrency', 'chunked'],
   // ─── 0.13.0 additions ────────────────────────────────────────────────
@@ -129,6 +131,8 @@ const checks = [
   ['./quantity', 'addQuantity'],
   ['./quantity', 'subtractQuantity'],
   // ─── 0.38.0 additions ────────────────────────────────────────────────
+  ['./signature-evidence', 'sealSignature'],
+  ['./signature-evidence', 'verifySignature'],
   ['./hash-chain', 'hashLink'],
   ['./hash-chain', 'hashLinkSync'],
   ['./hash-chain', 'appendLink'],
