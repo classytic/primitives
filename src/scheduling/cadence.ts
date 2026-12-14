@@ -120,12 +120,7 @@ export interface CronCadence extends CadenceBase {
 }
 
 export type Cadence =
-  | DailyCadence
-  | WeeklyCadence
-  | MonthlyCadence
-  | MonthlyDaysCadence
-  | YearlyCadence
-  | CronCadence;
+  DailyCadence | WeeklyCadence | MonthlyCadence | MonthlyDaysCadence | YearlyCadence | CronCadence;
 
 /** A `monthly` cadence listing several days (`daysOfMonth`) rather than one (`dayOfMonth`). */
 export function isMonthlyDaysCadence(c: Cadence): c is MonthlyDaysCadence {
