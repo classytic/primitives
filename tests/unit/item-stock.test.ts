@@ -89,6 +89,41 @@ describe('itemStockOf', () => {
     expect(itemStockOf(tee, source('p5', partly), options).valueMinor).toBeUndefined();
   });
 
+  it('keeps the provisional deduction on a product sold below zero', () => {
+    const rows = { p7: { quantity: -2, valueMinor: -196_504 } };
+    expect(itemStockOf({ _id: 'p7' }, source('p7', rows), options)).toEqual({
+      quantity: -2,
+      valueMinor: -196_504,
+      inStock: false,
+      lowStock: false,
+    });
+  });
+
+  it('nets sibling shortages even when the quantities cancel, and refuses a partial value', () => {
+    const item = {
+      _id: 'p8',
+      variants: [
+        { sku: 'S', skuRef: 'r-s' },
+        { sku: 'M', skuRef: 'r-m' },
+      ],
+    };
+    const read = (short: StockRow) =>
+      itemStockOf(
+        item,
+        source('p8', { 'r-s': { quantity: 2, valueMinor: 411 }, 'r-m': short }),
+        options,
+      );
+    expect(read({ quantity: -1, valueMinor: -117 })).toMatchObject({
+      quantity: 1,
+      valueMinor: 294,
+    });
+    expect(read({ quantity: -2, valueMinor: -234 })).toMatchObject({
+      quantity: 0,
+      valueMinor: 177,
+    });
+    expect(read({ quantity: -1 }).valueMinor).toBeUndefined();
+  });
+
   it('an item with no rows is out of stock, not unknown', () => {
     expect(itemStockOf({ _id: 'p6' }, () => undefined, options)).toEqual({
       quantity: 0,

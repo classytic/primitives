@@ -1,7 +1,8 @@
 /**
  * Recurrence spec + pure date arithmetic.
  *
- * Describes "every N days", "every weekday", "on the 15th of each month", etc.
+ * Describes "every N days", "every weekday", "on the 15th of each month",
+ * "on the 15th and the last day of each month" (`daysOfMonth`), etc.
  * Consumed by `@classytic/order` (blanket / recurring orders, subscription
  * renewal), `@classytic/flow` (replenishment schedules), and
  * `@classytic/commission` (vesting periods, statement close).
@@ -86,6 +87,24 @@ export interface MonthlyCadence extends CadenceBase {
   readonly dayOfMonth: number;
 }
 
+/** A day of the month for `daysOfMonth`: 1–31 (snapped to the month's last day when it has fewer), or `'last'`. */
+export type MonthDay = number | 'last';
+
+/**
+ * Several days of every `interval`-th month — e.g. semi-monthly pay on the 15th and
+ * the last day: `{ kind: 'monthly', interval: 1, daysOfMonth: [15, 'last'], startAt }`.
+ *
+ * Each month yields one occurrence per listed day, ascending, at the anchor's time of
+ * day. A day past the month's length snaps to its last day, as `dayOfMonth` does; days
+ * that land on the same date (`[30, 'last']` in February) are ONE occurrence. Told apart
+ * from `MonthlyCadence` by the `daysOfMonth` field.
+ */
+export interface MonthlyDaysCadence extends CadenceBase {
+  readonly kind: 'monthly';
+  /** Non-empty; each entry 1–31 or `'last'`, none repeated. Order does not matter. */
+  readonly daysOfMonth: readonly MonthDay[];
+}
+
 export interface YearlyCadence extends CadenceBase {
   readonly kind: 'yearly';
   /** Calendar month 1–12. */
@@ -100,11 +119,23 @@ export interface CronCadence extends CadenceBase {
   readonly expression: string;
 }
 
-export type Cadence = DailyCadence | WeeklyCadence | MonthlyCadence | YearlyCadence | CronCadence;
+export type Cadence =
+  | DailyCadence
+  | WeeklyCadence
+  | MonthlyCadence
+  | MonthlyDaysCadence
+  | YearlyCadence
+  | CronCadence;
+
+/** A `monthly` cadence listing several days (`daysOfMonth`) rather than one (`dayOfMonth`). */
+export function isMonthlyDaysCadence(c: Cadence): c is MonthlyDaysCadence {
+  return c.kind === 'monthly' && 'daysOfMonth' in c && c.daysOfMonth !== undefined;
+}
 
 export type CadenceErrorCode =
   | 'INVALID_INTERVAL'
   | 'INVALID_DAY_OF_MONTH'
+  | 'INVALID_DAYS_OF_MONTH'
   | 'INVALID_MONTH'
   | 'INVALID_DAYS_OF_WEEK'
   | 'INVALID_START_AT'
@@ -160,7 +191,9 @@ export function validateCadence(c: Cadence): void {
       }
     }
   }
-  if (c.kind === 'monthly') {
+  if (isMonthlyDaysCadence(c)) {
+    assertValidDaysOfMonth(c);
+  } else if (c.kind === 'monthly') {
     assertValidDayOfMonth(c.dayOfMonth);
   }
   if (c.kind === 'yearly') {
@@ -175,6 +208,22 @@ function assertValidDayOfMonth(day: number): void {
   if (!Number.isInteger(day) || day < 1 || day > 31) {
     throw new CadenceError('INVALID_DAY_OF_MONTH', `dayOfMonth must be 1–31, got ${day}`);
   }
+}
+
+function assertValidDaysOfMonth(c: MonthlyDaysCadence): void {
+  const fail = (why: string) => {
+    throw new CadenceError('INVALID_DAYS_OF_MONTH', `daysOfMonth ${why}`);
+  };
+  // A stored document can carry both fields; which one wins would be a guess.
+  if ('dayOfMonth' in c && c.dayOfMonth !== undefined) fail('and dayOfMonth cannot both be set');
+  if (!Array.isArray(c.daysOfMonth) || c.daysOfMonth.length === 0)
+    fail('must list at least one day');
+  for (const d of c.daysOfMonth) {
+    if (d !== 'last' && (typeof d !== 'number' || !Number.isInteger(d) || d < 1 || d > 31)) {
+      fail(`entry must be 1–31 or 'last', got ${String(d)}`);
+    }
+  }
+  if (new Set(c.daysOfMonth).size !== c.daysOfMonth.length) fail('lists a day twice');
 }
 
 /**
@@ -351,7 +400,7 @@ function stepWeeklyZoned(c: WeeklyCadence, from: Date, zone: string): Date {
   return bindWall(cursor, wall, zone);
 }
 
-function stepMonthlyZoned(c: MonthlyCadence, from: Date, zone: string): Date {
+function stepMonthlyZoned(c: MonthlyCadence | MonthlyDaysCadence, from: Date, zone: string): Date {
   const wall = wallClockOf(c.startAt, zone);
   let candYear = wall.year;
   let candMonth = wall.month; // 1-based
@@ -372,20 +421,18 @@ function stepMonthlyZoned(c: MonthlyCadence, from: Date, zone: string): Date {
   }
 
   for (let i = 0; i < 1000; i++) {
-    const day = clampDayOfMonth(c.dayOfMonth, candYear, candMonth - 1);
-    const candidate = bindWall(civilOf(candYear, candMonth, day), wall, zone);
-    if (candidate.getTime() > from.getTime()) return candidate;
+    for (const day of daysInMonthOf(c, candYear, candMonth - 1)) {
+      const candidate = bindWall(civilOf(candYear, candMonth, day), wall, zone);
+      if (candidate.getTime() > from.getTime()) return candidate;
+    }
     candMonth += c.interval;
     while (candMonth > 12) {
       candMonth -= 12;
       candYear += 1;
     }
   }
-  return bindWall(
-    civilOf(candYear, candMonth, clampDayOfMonth(c.dayOfMonth, candYear, candMonth - 1)),
-    wall,
-    zone,
-  );
+  const lastDays = daysInMonthOf(c, candYear, candMonth - 1);
+  return bindWall(civilOf(candYear, candMonth, lastDays[lastDays.length - 1] ?? 1), wall, zone);
 }
 
 function stepYearlyZoned(c: YearlyCadence, from: Date, zone: string): Date {
@@ -454,7 +501,7 @@ function stepWeekly(c: WeeklyCadence, from: Date): Date {
   return new Date(cursor);
 }
 
-function stepMonthly(c: MonthlyCadence, from: Date): Date {
+function stepMonthly(c: MonthlyCadence | MonthlyDaysCadence, from: Date): Date {
   const anchor = c.startAt;
   // Compute candidate month: at least next month after `from`.
   const year = from.getUTCFullYear();
@@ -464,20 +511,22 @@ function stepMonthly(c: MonthlyCadence, from: Date): Date {
   let candYear = anchor.getUTCFullYear();
   let candMonth = anchor.getUTCMonth();
   while (true) {
-    const dayClamped = clampDayOfMonth(c.dayOfMonth, candYear, candMonth);
-    const candidate = new Date(
-      Date.UTC(
-        candYear,
-        candMonth,
-        dayClamped,
-        anchor.getUTCHours(),
-        anchor.getUTCMinutes(),
-        anchor.getUTCSeconds(),
-        anchor.getUTCMilliseconds(),
-      ),
-    );
-    if (candidate.getTime() > from.getTime()) {
-      return candidate;
+    let candidate = anchor;
+    for (const day of daysInMonthOf(c, candYear, candMonth)) {
+      candidate = new Date(
+        Date.UTC(
+          candYear,
+          candMonth,
+          day,
+          anchor.getUTCHours(),
+          anchor.getUTCMinutes(),
+          anchor.getUTCSeconds(),
+          anchor.getUTCMilliseconds(),
+        ),
+      );
+      if (candidate.getTime() > from.getTime()) {
+        return candidate;
+      }
     }
     candMonth += c.interval;
     while (candMonth > 11) {
@@ -543,7 +592,26 @@ function withTime(d: Date, timeSource: Date): Date {
   );
 }
 
+function lastDayOfMonth(year: number, monthIdx: number): number {
+  return new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+}
+
 function clampDayOfMonth(day: number, year: number, monthIdx: number): number {
-  const lastDay = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
-  return Math.min(day, lastDay);
+  return Math.min(day, lastDayOfMonth(year, monthIdx));
+}
+
+/**
+ * The occurrence days of a monthly cadence in one month (0-based `monthIdx`), ascending:
+ * each listed day snapped to the month's length, `'last'` its last day. Two listed days
+ * snapping to the same date are one occurrence because every step takes the first
+ * candidate STRICTLY after the previous occurrence.
+ */
+function daysInMonthOf(
+  c: MonthlyCadence | MonthlyDaysCadence,
+  year: number,
+  monthIdx: number,
+): number[] {
+  if (!isMonthlyDaysCadence(c)) return [clampDayOfMonth(c.dayOfMonth, year, monthIdx)];
+  const last = lastDayOfMonth(year, monthIdx);
+  return c.daysOfMonth.map((d) => (d === 'last' ? last : Math.min(d, last))).sort((a, b) => a - b);
 }

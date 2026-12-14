@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.43.0 — 2026-12-14
+
+- `/item-stock` includes negative rows in `valueMinor`, including when variant quantities cancel. A missing rate on any nonzero row still leaves the total unknown.
+
+- `/cadence`: a monthly cadence on several days, `MonthlyDaysCadence` (`{ kind: 'monthly', daysOfMonth: [15, 'last'] }`) — e.g. semi-monthly pay. Each month yields one occurrence per listed day at the anchor's time of day; a day past the month's length snaps to its last day as `dayOfMonth` does, and days landing on the same date are one occurrence. UTC and zoned. New: `MonthDay`, `isMonthlyDaysCadence`, error code `INVALID_DAYS_OF_MONTH` (empty, out of range, repeated, or set together with `dayOfMonth`). Additive: `MonthlyCadence` and every `dayOfMonth` cadence are unchanged. Consumers: none to change; a reader that narrows a `Cadence` to `kind: 'monthly'` and reads `dayOfMonth` should check `isMonthlyDaysCadence` first.
 
 ## 0.42.0 — 2026-12-12
 

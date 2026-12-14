@@ -75,11 +75,14 @@ export function itemStockOf(
   let quantity = 0;
   // Known only when EVERY stocked row carries a value — a partial sum is not a value.
   let valueMinor: number | undefined = 0;
+  let hasValuation = false;
   for (const row of rows.values()) {
     if (row?.isActive === false) continue;
     const rowQuantity = row?.quantity ?? 0;
     quantity += rowQuantity;
-    if (rowQuantity > 0) {
+    // A short reduces the total even if other variants cover the missing units.
+    if (rowQuantity !== 0 || row?.valueMinor !== undefined) {
+      hasValuation = true;
       valueMinor =
         row?.valueMinor === undefined || valueMinor === undefined
           ? undefined
@@ -107,7 +110,7 @@ export function itemStockOf(
     quantity,
     inStock: quantity > 0,
     lowStock: quantity > 0 && quantity <= reorderPoint,
-    ...(quantity > 0 && valueMinor !== undefined ? { valueMinor } : {}),
+    ...(hasValuation && valueMinor !== undefined ? { valueMinor } : {}),
     ...(variantStocks.length ? { variants: variantStocks } : {}),
   };
 }

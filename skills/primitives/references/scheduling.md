@@ -3,7 +3,9 @@
 Subpaths: `/cadence`, `/sla`, `/sla-policy`, `/deadline`, `/concurrency`, `/shelf-life`, `/suspension`. These work in instants (`Date`) and milliseconds. For calendar-day due dates use civil dates (`references/time.md`).
 
 ## /cadence
-Recurrence rules: `daily`, `weekly` (`daysOfWeek`, ISO 1 to 7), `monthly` (`dayOfMonth`), `yearly` (`month`, `dayOfMonth`), `cron`. Every cadence has `interval`, `startAt`, optional `endAt` and `timezone`.
+Recurrence rules: `daily`, `weekly` (`daysOfWeek`, ISO 1 to 7), `monthly` (`dayOfMonth`, or several days with `daysOfMonth: [15, 'last']`), `yearly` (`month`, `dayOfMonth`), `cron`. Every cadence has `interval`, `startAt`, optional `endAt` and `timezone`.
+- A day past a month's length snaps to its last day; with `daysOfMonth`, days landing on the same date are one occurrence. `isMonthlyDaysCadence(c)` tells the two monthly forms apart.
+- Semi-monthly pay: `{ kind: 'monthly', interval: 1, daysOfMonth: [15, 'last'], startAt }`. Bi-weekly: `{ kind: 'weekly', interval: 2, startAt: <a real pay date> }`. Count pay dates with `occurrencesBetween(...).length`.
 - `validateCadence(c)` throws `CadenceError` with a `code`.
 - `nextOccurrence(c, from)` -> next `Date` after `from`, or `null` when ended. `occurrencesBetween(c, from, to, limit?)`.
 
