@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.0 — 2026-12-18
+
+- Added `./base45` (client-safe): `base45Encode`, `base45Decode` (RFC 9285; `null` for a text that is not Base45, never trimmed or case-folded), `BASE45_ALPHABET`.
+- Added `./check-character` (client-safe): `checkCharacter(text)` (throws `RangeError` outside `0`-`9` `A`-`Z`), `hasValidCheckCharacter(text)`, `CHECK_CHARACTER_ALPHABET`; GF(4) x GF(9), so every single-character error and every swap of two neighbours changes the check. Both moved from BCB's ticket code and ticket number byte for byte (`@classytic/ticketing` uses them). Consumers: none to change.
+
 ## 0.43.0 — 2026-12-14
 
 - `/item-stock` includes negative rows in `valueMinor`, including when variant quantities cancel. A missing rate on any nonzero row still leaves the total unknown.

@@ -42,6 +42,7 @@ export default defineConfig({
     otp: 'src/identity/otp.ts',
     'item-identity': 'src/identity/item-identity.ts',
     identifier: 'src/identity/identifier.ts',
+    'check-character': 'src/identity/check-character.ts',
     slug: 'src/identity/slug.ts',
     'stock-level': 'src/inventory/stock-level.ts',
     'item-stock': 'src/inventory/item-stock.ts',
@@ -57,6 +58,7 @@ export default defineConfig({
     // ─── serialization ──────────────────────────────────────────────────
     canonical: 'src/serialization/canonical.ts',
     csv: 'src/serialization/csv.ts',
+    base45: 'src/serialization/base45.ts',
 
     // ─── scheduling ─────────────────────────────────────────────────────
     period: 'src/scheduling/period.ts',

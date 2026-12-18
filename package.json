@@ -1,6 +1,6 @@
 {
   "name": "@classytic/primitives",
-  "version": "0.43.0",
+  "version": "0.44.0",
   "description": "Framework-agnostic TypeScript primitives shared across Classytic packages — Money, events, pagination, tenant config, and other building blocks.",
   "author": "Classytic",
   "license": "MIT",
@@ -337,6 +337,16 @@
       "types": "./dist/identifier.d.mts",
       "default": "./dist/identifier.mjs"
     },
+    "./check-character": {
+      "@classytic/source": "./src/identity/check-character.ts",
+      "types": "./dist/check-character.d.mts",
+      "default": "./dist/check-character.mjs"
+    },
+    "./base45": {
+      "@classytic/source": "./src/serialization/base45.ts",
+      "types": "./dist/base45.d.mts",
+      "default": "./dist/base45.mjs"
+    },
     "./slug": {
       "@classytic/source": "./src/identity/slug.ts",
       "types": "./dist/slug.d.mts",
@@ -458,6 +468,8 @@
       "./subject",
       "./item-identity",
       "./identifier",
+      "./check-character",
+      "./base45",
       "./slug",
       "./stock-level",
       "./signed-token",

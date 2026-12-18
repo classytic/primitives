@@ -1,6 +1,6 @@
 # Security and data: signed tokens, canonical JSON, hash chains, CSV, purge evidence
 
-Subpaths: `/signed-token`, `/mac-token`, `/canonical`, `/hash-chain`, `/csv`, `/retention`. One-time codes are in `references/identity.md`.
+Subpaths: `/signed-token`, `/mac-token`, `/canonical`, `/hash-chain`, `/csv`, `/base45`, `/retention`. One-time codes are in `references/identity.md`.
 
 ## /signed-token
 Compact JWS tokens, ES256 over WebCrypto (server and offline devices share the code). `typ` is required on both sides so one token kind is never accepted as another; a token without `exp` is refused.
@@ -61,6 +61,15 @@ let chain = await appendLink([], { seq: 0, type: "reported" }, { genesis });
 chain = await appendLink(chain, { seq: 1, type: "assigned", actor: "u7" });
 const head = chainHead(chain);
 console.log(await verifyChain(chain, { genesis, expectedHead: head }));
+```
+
+## /base45
+RFC 9285 Base45: bytes as QR alphanumeric text, the compact form of a signed binary payload in a QR code. `base45Encode(bytes)`; `base45Decode(text)` returns the bytes or `null` for a text that is not Base45 (never trims or folds case). `BASE45_ALPHABET`.
+
+```ts
+import { base45Decode, base45Encode } from "@classytic/primitives/base45";
+
+console.log(base45Encode(new TextEncoder().encode("AB")), base45Decode("BB8"));
 ```
 
 ## /csv

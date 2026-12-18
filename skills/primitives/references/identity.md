@@ -1,6 +1,6 @@
 # People and identity: person, phone, OTP, verification, subject
 
-Subpaths: `/person`, `/person-parse`, `/phone`, `/otp`, `/identity-verification`, `/subject`, `/legal-form`, `/identifier`, `/slug`. Addresses are in `references/address.md`.
+Subpaths: `/person`, `/person-parse`, `/phone`, `/otp`, `/identity-verification`, `/subject`, `/legal-form`, `/identifier`, `/check-character`, `/slug`. Addresses are in `references/address.md`.
 
 ## /person
 - `PersonName` is `{ given, family, middle?, prefix?, suffix?, preferred? }`. `formatFullName(name)` joins the parts; `formatDisplayName(name)` prefers `preferred`, else given and family.
@@ -86,6 +86,18 @@ import { cleanIdentifier } from "@classytic/primitives/identifier";
 const staffNumber = (v: string) => cleanIdentifier(v).toUpperCase();
 const nationalId = (v: string) => cleanIdentifier(v).replace(/\s+/g, "");
 console.log(staffNumber("e\u0662\u0660\u0660\u200F"), nationalId("\u0661\u0662 34")); // "E200", "1234"
+```
+
+## /check-character
+A check character for typed reference numbers over `0`-`9` `A`-`Z`: every single-character error and every swap of two neighbours changes it (GF(4) x GF(9), not mod 36).
+- `checkCharacter(text)`: the character to append; throws `RangeError` on a character outside `CHECK_CHARACTER_ALPHABET`.
+- `hasValidCheckCharacter(text)`: whether `text` ends in its own check character; `false`, never a throw, for anything else.
+
+```ts
+import { checkCharacter, hasValidCheckCharacter } from "@classytic/primitives/check-character";
+
+const body = "U1907EG00123";
+console.log(hasValidCheckCharacter(body + checkCharacter(body)));
 ```
 
 ## /slug

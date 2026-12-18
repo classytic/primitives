@@ -1,9 +1,9 @@
 # primitives
-Pure domain building blocks. Import by subpath only (no root barrel). Need X -> use Y (subpath).
+Pure domain building blocks. Import by subpath (no root barrel). Need X -> use Y.
 Skill: skills/primitives/SKILL.md
 
 Money
-/money: add, sum, compare Money (addMoney, fromMajor, sumMoney)
+/money: Money (addMoney, fromMajor, sumMoney)
 /currency: FX, codes (convertWithSnapshot, minorUnitFactor)
 /split-allocation: splits (allocate, allocateDiscount)
 /unit-cost-rate: unit cost (unitCostRateFromTotal, extendedAmount)
@@ -11,7 +11,7 @@ Money
 /usage-pricing: rate cards (priceUsage)
 /monetization: sale kinds (unitPriceOf)
 /proration: period shares (periodProgress, splitByPeriodFraction)
-/payment-gateway, /payment-method-kind, /payment-allocation-status, /bank-transaction: payment, bank shapes
+/payment-gateway, /payment-method-kind, /payment-allocation-status, /bank-transaction: payment shapes
 /payment-events: payloads (isPaymentEvent)
 
 Time
@@ -30,7 +30,7 @@ Events
 /events: envelope (createEvent, createChildEvent)
 /event-wire: JSON, CloudEvents (encodeEvent, toCloudEvent)
 /event-infra: dev bus (createInProcessBus)
-/memory-outbox: test outbox (MemoryOutboxStore)
+/memory-outbox: MemoryOutboxStore
 /outbox: OutboxStore contract
 /durable-events: durable emit (durableEventMeta, dispatchDomainEvent)
 
@@ -52,6 +52,7 @@ People
 /legal-form: LEGAL_FORMS
 /address: geo, formats (distanceMeters, validateAddress)
 /identifier: pasted IDs (cleanIdentifier)
+/check-character: checkCharacter
 /slug: URL slugs (slugify)
 
 Stock
@@ -77,6 +78,7 @@ Base
 /hash-chain: hashLink, verifyChain
 /signature-evidence: verifySignature
 /csv: escapeCsvCell, csvRecord, csvLines
+/base45: base45Encode
 /retention: createPurgeEvidence
 
 Not here: pagination, tenant, errors (repo-core).
