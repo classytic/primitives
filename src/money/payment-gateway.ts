@@ -86,11 +86,7 @@ export type ProviderIntentStatus =
 
 /** Closed set of refund lifecycle states the engine recognises. */
 export type RefundResultStatus =
-  | 'pending'
-  | 'requires_action'
-  | 'succeeded'
-  | 'failed'
-  | 'canceled';
+  'pending' | 'requires_action' | 'succeeded' | 'failed' | 'canceled';
 
 // ─── Payment intent (creation result) ────────────────────────────────────
 
@@ -540,11 +536,7 @@ export type ProviderCommandResult<T> =
 
 /** Why an outcome went unobserved. Coarse on purpose — it drives handling, not diagnosis. */
 export type ProviderUnknownCause =
-  | 'timeout'
-  | 'aborted'
-  | 'network'
-  | 'status_unavailable'
-  | 'unclassified';
+  'timeout' | 'aborted' | 'network' | 'status_unavailable' | 'unclassified';
 
 /**
  * Thrown by a provider that cannot answer a status query, rather than guessing.

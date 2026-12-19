@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+## 0.45.0 — 2026-12-20
+
+- `./monetization`: `lineMonetizationOf(monetization, planKey, currency)` answers what a sale line freezes of a product's monetization: the plan's price (the named plan, else `plans[0]` / `defaultPassOf`, the term `unitPriceOf` quotes), the snapshot's `monetizationKind`, and `metadata` (`monetization`, `duration`, `durationUnit`, `planKey`); a malformed, unknown or unpriced plan is refused with `invalid_plan` / `unknown_plan` / `plan_unpriced`. Client-safe. Consumers: a catalog bridge or an offline till that freezes a line calls it instead of reading plans itself.
+
 ## 0.44.0 — 2026-12-18
 
 - Added `./base45` (client-safe): `base45Encode`, `base45Decode` (RFC 9285; `null` for a text that is not Base45, never trimmed or case-folded), `BASE45_ALPHABET`.

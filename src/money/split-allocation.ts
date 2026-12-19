@@ -39,12 +39,7 @@
  * `by-percent` validates the weights sum to 100. `equal` ignores weights.
  */
 export type SplitMethod =
-  | 'equal'
-  | 'by-qty'
-  | 'by-weight'
-  | 'by-volume'
-  | 'by-value'
-  | 'by-percent';
+  'equal' | 'by-qty' | 'by-weight' | 'by-volume' | 'by-value' | 'by-percent';
 
 export interface SplitSubject {
   /** Caller-supplied identifier, preserved on the matching part. */

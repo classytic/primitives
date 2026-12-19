@@ -98,10 +98,7 @@ export interface SLAPolicy {
 }
 
 export type SLAPolicyErrorCode =
-  | 'EMPTY_PRIORITIES'
-  | 'UNKNOWN_DEFAULT'
-  | 'INVALID_DURATION'
-  | 'INVALID_HOURS';
+  'EMPTY_PRIORITIES' | 'UNKNOWN_DEFAULT' | 'INVALID_DURATION' | 'INVALID_HOURS';
 
 export class SLAPolicyError extends Error {
   override readonly name = 'SLAPolicyError';
@@ -196,10 +193,7 @@ function priorityRule(policy: SLAPolicy, priority?: PriorityKey): PriorityRule {
  * on read so changes to the policy take effect immediately.
  */
 export type SLAStatusKind =
-  | 'FirstResponseDue'
-  | 'FirstResponseFulfilled'
-  | 'RollingResponseDue'
-  | 'Failed';
+  'FirstResponseDue' | 'FirstResponseFulfilled' | 'RollingResponseDue' | 'Failed';
 
 export interface SLAStatus {
   readonly kind: SLAStatusKind;

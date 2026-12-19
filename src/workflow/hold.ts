@@ -49,10 +49,7 @@ export interface HoldReason {
 }
 
 export type HoldErrorCode =
-  | 'UNKNOWN_HOLD_ID'
-  | 'ALREADY_RESOLVED'
-  | 'INVALID_CODE'
-  | 'DUPLICATE_HOLD_ID';
+  'UNKNOWN_HOLD_ID' | 'ALREADY_RESOLVED' | 'INVALID_CODE' | 'DUPLICATE_HOLD_ID';
 
 export class HoldError extends Error {
   override readonly name = 'HoldError';

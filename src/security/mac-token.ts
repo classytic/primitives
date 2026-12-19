@@ -30,12 +30,7 @@ export interface MacKeyring {
 export type MacExpiry = number | 'never';
 
 export type MacTokenRefusal =
-  | 'malformed'
-  | 'too_long'
-  | 'unknown_key'
-  | 'bad_signature'
-  | 'expired'
-  | 'invalid_claims';
+  'malformed' | 'too_long' | 'unknown_key' | 'bad_signature' | 'expired' | 'invalid_claims';
 
 export interface MacTokenRefused {
   readonly ok: false;
@@ -44,8 +39,7 @@ export interface MacTokenRefused {
 
 /** `expiresAt` is absent on a token sealed `'never'`. */
 export type CheckedProof =
-  | { readonly ok: true; readonly kid: string; readonly expiresAt?: number }
-  | MacTokenRefused;
+  { readonly ok: true; readonly kid: string; readonly expiresAt?: number } | MacTokenRefused;
 
 export type OpenedToken<C> =
   | { readonly ok: true; readonly claims: C; readonly kid: string; readonly expiresAt?: number }

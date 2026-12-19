@@ -454,6 +454,117 @@ export function isOnSale(m: Monetization): boolean {
   );
 }
 
+/* ─────────────────────────── the term a sale freezes ────────────────────── */
+
+/** Why a sold term was refused: a malformed key, a key the product does not offer, or no price in the sale's currency. */
+export type SoldTermRefusalCode = 'invalid_plan' | 'unknown_plan' | 'plan_unpriced';
+
+/** What one sale line freezes of its product's monetization, from {@link lineMonetizationOf}. */
+export interface LineMonetization {
+  /** The plan's price in the sale's currency, minor units; absent when the line is priced by its product, not a plan. */
+  readonly planPriceMinor?: number;
+  /** The line snapshot's `monetizationKind`: every kind except the routing default `one_time`. */
+  readonly monetizationKind?: Exclude<MonetizationKind, 'one_time'>;
+  /** The line snapshot's `metadata` part: the kind, the term bought and the key the buyer chose. */
+  readonly metadata: {
+    readonly monetization?: MonetizationKind;
+    readonly duration?: number;
+    readonly durationUnit?: string;
+    readonly planKey?: string;
+  };
+}
+
+type TermShape = {
+  key?: unknown;
+  duration?: unknown;
+  durationUnit?: unknown;
+  price?: unknown;
+  priceByCurrency?: unknown;
+};
+
+const priceIn = (term: TermShape, currency: string): number | undefined => {
+  const price = ((term.priceByCurrency as Record<string, unknown> | undefined)?.[currency] ??
+    term.price) as { amount?: unknown; currency?: unknown } | undefined;
+  return price &&
+    price.currency === currency &&
+    Number.isSafeInteger(price.amount) &&
+    (price.amount as number) >= 0
+    ? (price.amount as number)
+    : undefined;
+};
+
+/**
+ * What a sale line freezes of `monetization` (a product's `defaultMonetization`, read structurally), the one rule the
+ * server's catalog bridge and an offline till both apply. A subscription or pass line buys the plan `planKey` names,
+ * else the default term {@link unitPriceOf} quotes (`plans[0]`, {@link defaultPassOf}), and is priced at that plan.
+ * A named key that is malformed or not offered, or a plan with no price in `currency`, is refused with its code.
+ */
+export function lineMonetizationOf(
+  monetization: unknown,
+  planKey: unknown,
+  currency: string,
+):
+  | { ok: true; value: LineMonetization }
+  | { ok: false; code: SoldTermRefusalCode; message: string } {
+  const m = (typeof monetization === 'object' && monetization !== null ? monetization : {}) as {
+    type?: unknown;
+    plans?: unknown;
+    passes?: unknown;
+  };
+  const kind = isMonetizationKind(m.type) ? m.type : undefined;
+  const terms = kind === 'subscription' ? m.plans : kind === 'pass' ? m.passes : undefined;
+  const offered = Array.isArray(terms)
+    ? (terms as unknown[]).filter((t): t is TermShape => typeof t === 'object' && t !== null)
+    : [];
+  let plan: TermShape | undefined;
+  if (planKey !== undefined) {
+    if (typeof planKey !== 'string' || planKey.length === 0) {
+      return { ok: false, code: 'invalid_plan', message: 'selections.planKey is a plan key.' };
+    }
+    plan = offered.find((t) => t.key === planKey);
+    if (!plan) return { ok: false, code: 'unknown_plan', message: `has no plan "${planKey}".` };
+  } else if (kind === 'subscription') {
+    plan = offered[0];
+  } else if (kind === 'pass') {
+    // `defaultPassOf` ranks by price and span, so it reads only passes that state both.
+    const ranked = offered.filter(
+      (t) =>
+        typeof (t.price as { amount?: unknown } | undefined)?.amount === 'number' &&
+        typeof t.duration === 'number' &&
+        typeof t.durationUnit === 'string' &&
+        t.durationUnit in APPROX_DAYS_PER_UNIT,
+    );
+    plan =
+      ranked.length > 0
+        ? (defaultPassOf({ type: 'pass', passes: ranked as AccessPass[] }) ?? undefined)
+        : undefined;
+  }
+  const planPriceMinor = plan ? priceIn(plan, currency) : undefined;
+  if (plan && planPriceMinor === undefined) {
+    const named = typeof plan.key === 'string' ? `plan "${plan.key}"` : 'its default plan';
+    return { ok: false, code: 'plan_unpriced', message: `${named} has no price in ${currency}.` };
+  }
+  const term =
+    plan &&
+    Number.isInteger(plan.duration) &&
+    (plan.duration as number) > 0 &&
+    typeof plan.durationUnit === 'string'
+      ? { duration: plan.duration as number, durationUnit: plan.durationUnit }
+      : undefined;
+  return {
+    ok: true,
+    value: {
+      ...(planPriceMinor !== undefined ? { planPriceMinor } : {}),
+      ...(kind !== undefined && kind !== 'one_time' ? { monetizationKind: kind } : {}),
+      metadata: {
+        ...(kind !== undefined ? { monetization: kind } : {}),
+        ...(term ?? {}),
+        ...(planKey !== undefined && plan ? { planKey: planKey as string } : {}),
+      },
+    },
+  };
+}
+
 /* ───────────────── reconciliation with revenue's wire enum ───────────────── */
 
 /**

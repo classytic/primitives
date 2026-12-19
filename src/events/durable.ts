@@ -136,12 +136,7 @@ export interface DispatchUnit extends Omit<DurableContext, 'outbox'> {
 
 /** `published` and `relay` are delivered or owned; `publish_failed` leaves a pending row (or nothing, with no outbox). */
 export type DispatchOutcome =
-  | 'deferred'
-  | 'committed'
-  | 'relay'
-  | 'published'
-  | 'publish_failed'
-  | 'no_transport';
+  'deferred' | 'committed' | 'relay' | 'published' | 'publish_failed' | 'no_transport';
 
 /**
  * Emit one domain event. The outbox save runs first, in the session, and its failure propagates.

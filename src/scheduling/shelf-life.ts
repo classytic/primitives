@@ -83,10 +83,7 @@ export interface DeriveOptions {
 }
 
 export type ShelfLifeErrorCode =
-  | 'INVALID_MODE'
-  | 'INVALID_DAYS'
-  | 'INVALID_RECEIVED_AT'
-  | 'INVALID_EXPIRES_AT';
+  'INVALID_MODE' | 'INVALID_DAYS' | 'INVALID_RECEIVED_AT' | 'INVALID_EXPIRES_AT';
 
 export class ShelfLifeError extends Error {
   override readonly name = 'ShelfLifeError';

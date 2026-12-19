@@ -202,11 +202,7 @@ function compare(a: unknown, b: unknown): number {
 // ─── Validation ───────────────────────────────────────────────────────────
 
 export type ConditionErrorCode =
-  | 'EMPTY'
-  | 'UNKNOWN_SHAPE'
-  | 'INVALID_OP'
-  | 'MISSING_VALUE'
-  | 'EMPTY_GROUP';
+  'EMPTY' | 'UNKNOWN_SHAPE' | 'INVALID_OP' | 'MISSING_VALUE' | 'EMPTY_GROUP';
 
 export class ConditionError extends Error {
   override readonly name = 'ConditionError';

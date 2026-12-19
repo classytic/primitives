@@ -19,11 +19,7 @@ export interface MeasuredPriceBasis {
 }
 
 export type PriceBasisErrorCode =
-  | 'INVALID_PRICE'
-  | 'INVALID_QUANTITY'
-  | 'INVALID_DENOMINATOR'
-  | 'INVALID_UNIT'
-  | 'UNSAFE_TOTAL';
+  'INVALID_PRICE' | 'INVALID_QUANTITY' | 'INVALID_DENOMINATOR' | 'INVALID_UNIT' | 'UNSAFE_TOTAL';
 
 export class PriceBasisError extends Error {
   override readonly name = 'PriceBasisError';

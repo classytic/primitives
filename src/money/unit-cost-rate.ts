@@ -55,11 +55,7 @@ export interface UnitCostRate<C extends string = string> {
 }
 
 export type UnitCostRateErrorCode =
-  | 'NOT_FINITE'
-  | 'NEGATIVE'
-  | 'NOT_INTEGER'
-  | 'UNSAFE_INTEGER'
-  | 'NON_POSITIVE_QUANTITY';
+  'NOT_FINITE' | 'NEGATIVE' | 'NOT_INTEGER' | 'UNSAFE_INTEGER' | 'NON_POSITIVE_QUANTITY';
 
 export class UnitCostRateError extends Error {
   override readonly name = 'UnitCostRateError';

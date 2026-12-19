@@ -268,9 +268,7 @@ export interface InFlightDecision<TValue> {
 }
 
 export type ClaimDecision<TValue = unknown> =
-  | ClaimedDecision<TValue>
-  | ReplayedDecision<TValue>
-  | InFlightDecision<TValue>;
+  ClaimedDecision<TValue> | ReplayedDecision<TValue> | InFlightDecision<TValue>;
 
 /**
  * The whole state machine, as one pure function.
